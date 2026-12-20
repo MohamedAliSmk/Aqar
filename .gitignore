@@ -13,3 +13,7 @@ logs/
 apps/aqar/aqar/public/frontend/
 apps/aqar/aqar/www/m.html
 dump.rdb
+
+# Store apps (Capacitor) web bundle, copied into android/ and ios/ by `cap sync`
+frontend/dist-native/
+!.env.example

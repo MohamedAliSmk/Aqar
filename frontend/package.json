@@ -8,9 +8,21 @@
     "build": "vue-tsc --noEmit && tsc -p tsconfig.sw.json && vite build",
     "type-check": "vue-tsc --noEmit && tsc -p tsconfig.sw.json",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:native": "vue-tsc --noEmit && vite build --mode native",
+    "native:sync": "node scripts/native-identity.mjs && cap sync",
+    "native:assets": "capacitor-assets generate --android --ios --iconBackgroundColor '#0f766e' --iconBackgroundColorDark '#0f766e' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#111827'"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/camera": "^9.0.1",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/geolocation": "^9.0.1",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@sentry/vue": "^11.28.0",
     "frappe-ui": "^1.3.0",
@@ -24,6 +36,8 @@
     "workbox-strategies": "^7.4.1"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.2",

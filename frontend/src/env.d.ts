@@ -20,3 +20,13 @@ interface Window {
     traces_sample_rate?: number
   } | null
 }
+
+// Build-time constants from vite.config.ts (`--mode native` = store apps).
+declare const __NATIVE__: boolean
+declare const __API_URL__: string
+declare const __NATIVE_BOOT__: {
+  app_name: string
+  theme_color: string
+  sentry: Window['sentry']
+  push: boolean
+} | null

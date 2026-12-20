@@ -20,7 +20,7 @@
 
     <ul class="flex flex-col gap-3">
       <li v-for="r in rows" :key="r.name" class="flex gap-3 rounded-lg border border-outline-gray-2 p-3">
-        <img v-if="r.cover" :src="r.cover" class="h-20 w-20 rounded object-cover" alt="" />
+        <img v-if="r.cover" :src="mediaUrl(r.cover)" class="h-20 w-20 rounded object-cover" alt="" />
         <div v-else class="h-20 w-20 rounded bg-surface-gray-2" />
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <p class="truncate font-medium text-ink-gray-9">{{ r.title || 'مسودة' }}</p>
@@ -73,6 +73,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Button, ErrorMessage } from 'frappe-ui'
 import { ApiError } from '@/lib/api'
 import { myListings, type MyListing } from '@/lib/listing'
+import { mediaUrl } from '@/lib/native'
 import { updateListingStatus } from '@/lib/search'
 
 const route = useRoute()

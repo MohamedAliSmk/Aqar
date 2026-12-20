@@ -27,7 +27,7 @@
         <img
           v-for="(src, i) in unit.images"
           :key="src"
-          :src="src"
+          :src="mediaUrl(src)"
           :alt="`صورة ${i + 1}`"
           class="h-64 w-[85%] shrink-0 snap-center rounded-lg bg-surface-gray-2 object-cover"
           :loading="i > 1 ? 'lazy' : 'eager'"
@@ -117,6 +117,7 @@ import { Button, ErrorMessage } from 'frappe-ui'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { ApiError } from '@/lib/api'
+import { mediaUrl } from '@/lib/native'
 import { AMENITIES, OPTIONS } from '@/lib/listing'
 import {
   contact,

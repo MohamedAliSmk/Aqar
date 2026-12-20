@@ -1,0 +1,204 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-12-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "location_section",
+  "governorate",
+  "city",
+  "district",
+  "compound",
+  "column_break_loc",
+  "building_no",
+  "floor",
+  "unit_no",
+  "lat",
+  "lng",
+  "geohash7",
+  "specs_section",
+  "property_type",
+  "area_sqm",
+  "bedrooms",
+  "bathrooms",
+  "column_break_specs",
+  "finishing",
+  "status",
+  "canonical_listing"
+ ],
+ "fields": [
+  {
+   "fieldname": "location_section",
+   "fieldtype": "Section Break",
+   "label": "Location"
+  },
+  {
+   "fieldname": "governorate",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Governorate"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "City"
+  },
+  {
+   "fieldname": "district",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "District"
+  },
+  {
+   "fieldname": "compound",
+   "fieldtype": "Data",
+   "label": "Compound"
+  },
+  {
+   "fieldname": "column_break_loc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "building_no",
+   "fieldtype": "Data",
+   "label": "Building No"
+  },
+  {
+   "description": "0 = ground floor. Leave empty if unknown.",
+   "fieldname": "floor",
+   "fieldtype": "Int",
+   "label": "Floor"
+  },
+  {
+   "fieldname": "unit_no",
+   "fieldtype": "Data",
+   "label": "Unit No"
+  },
+  {
+   "fieldname": "lat",
+   "fieldtype": "Float",
+   "label": "Latitude",
+   "precision": "7"
+  },
+  {
+   "fieldname": "lng",
+   "fieldtype": "Float",
+   "label": "Longitude",
+   "precision": "7"
+  },
+  {
+   "description": "Set from latitude/longitude on save.",
+   "fieldname": "geohash7",
+   "fieldtype": "Data",
+   "label": "Geohash (7)",
+   "length": 7,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "specs_section",
+   "fieldtype": "Section Break",
+   "label": "Specs"
+  },
+  {
+   "default": "apartment",
+   "fieldname": "property_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Property Type",
+   "options": "apartment\nduplex\nstudio\nvilla\nchalet"
+  },
+  {
+   "fieldname": "area_sqm",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Area (m²)"
+  },
+  {
+   "fieldname": "bedrooms",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Bedrooms"
+  },
+  {
+   "fieldname": "bathrooms",
+   "fieldtype": "Int",
+   "label": "Bathrooms"
+  },
+  {
+   "fieldname": "column_break_specs",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "finishing",
+   "fieldtype": "Select",
+   "label": "Finishing",
+   "options": "\nnone\nsemi\nfull\nsuper_lux"
+  },
+  {
+   "default": "active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "active\nrented\nsold\narchived",
+   "search_index": 1
+  },
+  {
+   "description": "Shown first on the unit page: the owner's listing, else the oldest.",
+   "fieldname": "canonical_listing",
+   "fieldtype": "Link",
+   "label": "Canonical Listing",
+   "options": "Listing"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-20 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Aqar",
+ "name": "Property Unit",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Ops Agent",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "search_fields": "district,compound,city",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "district",
+ "track_changes": 1
+}

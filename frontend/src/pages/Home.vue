@@ -1,5 +1,12 @@
 <template>
   <main class="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+    <nav class="flex justify-end">
+      <RouterLink v-if="session.user" to="/account" class="text-sm text-ink-gray-7 underline">
+        {{ session.user.full_name || 'حسابي' }}
+      </RouterLink>
+      <RouterLink v-else to="/login" class="text-sm text-ink-gray-7 underline">تسجيل الدخول</RouterLink>
+    </nav>
+
     <header class="flex flex-col gap-2">
       <h1 class="text-3xl font-bold text-ink-gray-9">عقار</h1>
       <p class="text-base text-ink-gray-6">
@@ -27,6 +34,7 @@
 
 <script setup lang="ts">
 import { Button, useCall } from 'frappe-ui'
+import { session } from '@/lib/session'
 
 interface PingResponse {
   ok: boolean

@@ -1,0 +1,256 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-12-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "advertiser",
+  "advertiser_role",
+  "purpose",
+  "column_break_head",
+  "unit",
+  "status",
+  "expires_on",
+  "offer_section",
+  "price_egp",
+  "payment",
+  "deposit_egp",
+  "furnished",
+  "text_section",
+  "title",
+  "description",
+  "images",
+  "ai_section",
+  "raw_text",
+  "audio_file",
+  "ai_json",
+  "dedup_section",
+  "dedup_score",
+  "dedup_decision"
+ ],
+ "fields": [
+  {
+   "fieldname": "advertiser",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Advertiser",
+   "options": "App User",
+   "reqd": 1
+  },
+  {
+   "default": "owner",
+   "fieldname": "advertiser_role",
+   "fieldtype": "Select",
+   "label": "Advertiser Role",
+   "options": "owner\nbroker",
+   "reqd": 1
+  },
+  {
+   "default": "rent",
+   "fieldname": "purpose",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Purpose",
+   "options": "rent\nsale",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Property Unit",
+   "options": "Property Unit",
+   "permlevel": 1
+  },
+  {
+   "default": "draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "draft\nreview\nactive\nexpired\nremoved",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "expires_on",
+   "fieldtype": "Date",
+   "label": "Expires On",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "offer_section",
+   "fieldtype": "Section Break",
+   "label": "Offer"
+  },
+  {
+   "fieldname": "price_egp",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Price (EGP)",
+   "options": "EGP"
+  },
+  {
+   "fieldname": "payment",
+   "fieldtype": "Select",
+   "label": "Payment",
+   "options": "cash\ninstallments\nmonthly\nyearly"
+  },
+  {
+   "fieldname": "deposit_egp",
+   "fieldtype": "Currency",
+   "label": "Deposit (EGP)",
+   "options": "EGP"
+  },
+  {
+   "fieldname": "furnished",
+   "fieldtype": "Check",
+   "label": "Furnished"
+  },
+  {
+   "fieldname": "text_section",
+   "fieldtype": "Section Break",
+   "label": "Text"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "images",
+   "fieldtype": "Table",
+   "label": "Images",
+   "options": "Listing Image"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "ai_section",
+   "fieldtype": "Section Break",
+   "label": "AI input"
+  },
+  {
+   "fieldname": "raw_text",
+   "fieldtype": "Long Text",
+   "label": "Raw Text"
+  },
+  {
+   "fieldname": "audio_file",
+   "fieldtype": "Attach",
+   "label": "Audio File"
+  },
+  {
+   "fieldname": "ai_json",
+   "fieldtype": "JSON",
+   "label": "AI JSON"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "dedup_section",
+   "fieldtype": "Section Break",
+   "label": "Duplicate check"
+  },
+  {
+   "fieldname": "dedup_score",
+   "fieldtype": "Float",
+   "label": "Dedup Score",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "dedup_decision",
+   "fieldtype": "Select",
+   "label": "Dedup Decision",
+   "options": "\nnew_unit\nattach_to_unit\nmanual_review",
+   "permlevel": 1,
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-20 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Aqar",
+ "name": "Listing",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Ops Agent",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Ops Agent",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "if_owner": 0,
+   "permlevel": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Advertiser",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Advertiser"
+  }
+ ],
+ "search_fields": "title,unit",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

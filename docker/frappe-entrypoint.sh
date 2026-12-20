@@ -32,7 +32,8 @@ if [ ! -e apps/aqar ]; then
   ln -s /workspace/apps/aqar apps/aqar
 fi
 ./env/bin/pip install -q -e apps/aqar
-grep -qx aqar sites/apps.txt || echo aqar >> sites/apps.txt
+# apps.txt may lack a trailing newline; appending blindly would give "frappeaqar".
+grep -qx aqar sites/apps.txt || { sed -i -e '$a\' sites/apps.txt; echo aqar >> sites/apps.txt; }
 
 if [ ! -d "sites/$SITE_NAME" ]; then
   echo "==> Creating site $SITE_NAME"

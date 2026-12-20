@@ -1,0 +1,194 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "dawarly_section",
+  "seeker_fee_egp",
+  "rent_commission_pct",
+  "sale_commission_pct",
+  "sla_hours",
+  "listings_section",
+  "free_listing_limit",
+  "listing_expiry_days",
+  "reports_to_hide",
+  "dedup_section",
+  "dedup_auto_attach_min",
+  "dedup_manual_review_min",
+  "otp_section",
+  "otp_sends_per_hour",
+  "otp_ttl_minutes",
+  "otp_max_attempts",
+  "whatsapp_section",
+  "whatsapp_phone_number_id",
+  "whatsapp_access_token",
+  "whatsapp_otp_template",
+  "whatsapp_template_language",
+  "sms_section",
+  "sms_provider"
+ ],
+ "fields": [
+  {
+   "fieldname": "dawarly_section",
+   "fieldtype": "Section Break",
+   "label": "Dawarly"
+  },
+  {
+   "default": "150",
+   "fieldname": "seeker_fee_egp",
+   "fieldtype": "Currency",
+   "label": "Seeker Fee (EGP)",
+   "options": "EGP"
+  },
+  {
+   "default": "50",
+   "fieldname": "rent_commission_pct",
+   "fieldtype": "Percent",
+   "label": "Rent Commission (% of one month)"
+  },
+  {
+   "description": "Set after legal review.",
+   "fieldname": "sale_commission_pct",
+   "fieldtype": "Percent",
+   "label": "Sale Commission (% of price)"
+  },
+  {
+   "default": "48",
+   "fieldname": "sla_hours",
+   "fieldtype": "Int",
+   "label": "First Suggestions SLA (hours)"
+  },
+  {
+   "fieldname": "listings_section",
+   "fieldtype": "Section Break",
+   "label": "Listings"
+  },
+  {
+   "default": "3",
+   "fieldname": "free_listing_limit",
+   "fieldtype": "Int",
+   "label": "Free Active Listings per User"
+  },
+  {
+   "default": "30",
+   "fieldname": "listing_expiry_days",
+   "fieldtype": "Int",
+   "label": "Listing Expiry (days)"
+  },
+  {
+   "default": "3",
+   "fieldname": "reports_to_hide",
+   "fieldtype": "Int",
+   "label": "Open Reports That Hide a Listing"
+  },
+  {
+   "fieldname": "dedup_section",
+   "fieldtype": "Section Break",
+   "label": "Duplicate detection"
+  },
+  {
+   "default": "75",
+   "fieldname": "dedup_auto_attach_min",
+   "fieldtype": "Int",
+   "label": "Auto-attach at Score ≥"
+  },
+  {
+   "default": "45",
+   "description": "Below this a new unit is created.",
+   "fieldname": "dedup_manual_review_min",
+   "fieldtype": "Int",
+   "label": "Manual Review at Score ≥"
+  },
+  {
+   "fieldname": "otp_section",
+   "fieldtype": "Section Break",
+   "label": "OTP login"
+  },
+  {
+   "default": "3",
+   "fieldname": "otp_sends_per_hour",
+   "fieldtype": "Int",
+   "label": "OTP Sends per Phone per Hour"
+  },
+  {
+   "default": "10",
+   "fieldname": "otp_ttl_minutes",
+   "fieldtype": "Int",
+   "label": "OTP Valid for (minutes)"
+  },
+  {
+   "default": "5",
+   "fieldname": "otp_max_attempts",
+   "fieldtype": "Int",
+   "label": "Wrong Attempts per Code"
+  },
+  {
+   "fieldname": "whatsapp_section",
+   "fieldtype": "Section Break",
+   "label": "WhatsApp Cloud API"
+  },
+  {
+   "fieldname": "whatsapp_phone_number_id",
+   "fieldtype": "Data",
+   "label": "Phone Number ID"
+  },
+  {
+   "fieldname": "whatsapp_access_token",
+   "fieldtype": "Password",
+   "label": "Access Token"
+  },
+  {
+   "description": "An approved authentication template with one body parameter (the code).",
+   "fieldname": "whatsapp_otp_template",
+   "fieldtype": "Data",
+   "label": "OTP Template Name"
+  },
+  {
+   "default": "ar",
+   "fieldname": "whatsapp_template_language",
+   "fieldtype": "Data",
+   "label": "Template Language"
+  },
+  {
+   "fieldname": "sms_section",
+   "fieldtype": "Section Break",
+   "label": "SMS fallback"
+  },
+  {
+   "default": "",
+   "description": "No SMS gateway is wired yet. 'log' writes the message to the Error Log (dev only).",
+   "fieldname": "sms_provider",
+   "fieldtype": "Select",
+   "label": "Sms Provider",
+   "options": "\nlog"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-20 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Aqar",
+ "name": "App Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

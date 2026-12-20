@@ -23,6 +23,7 @@ class TestRowPermissions(FrappeTestCase):
 		self.other_request = frappe.get_doc(
 			{"doctype": "Search Request", "seeker": self.alice.name, "purpose": "rent"}
 		).insert()
+		self.sara_request.db_set("status", "searching")
 		self.suggestion = frappe.get_doc(
 			{"doctype": "Request Suggestion", "request": self.sara_request.name, "unit": self.unit.name}
 		).insert()

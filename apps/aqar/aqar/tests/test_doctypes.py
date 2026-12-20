@@ -169,6 +169,7 @@ class TestSearchRequest(DocTypeTestCase):
 		doc = self.new().insert()
 		self.assertFalse(doc.sla_due)
 		doc.status = "paid"
+		doc.flags.from_payment = True
 		doc.save()
 		self.assertTrue(doc.fee_paid)
 		self.assertTrue(doc.sla_due)
@@ -207,6 +208,7 @@ class TestOtherDocTypes(DocTypeTestCase):
 	def test_suggestion_needs_target(self):
 		seeker = make_app_user("+201009998811")
 		req = frappe.get_doc({"doctype": "Search Request", "seeker": seeker.name, "purpose": "rent"}).insert()
+		req.db_set("status", "searching")
 		with self.assertRaises(frappe.ValidationError):
 			frappe.get_doc({"doctype": "Request Suggestion", "request": req.name}).insert()
 		frappe.get_doc(

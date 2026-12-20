@@ -10,6 +10,16 @@
   "rent_commission_pct",
   "sale_commission_pct",
   "sla_hours",
+  "sla_max_extensions",
+  "auto_match_limit",
+  "payments_section",
+  "payment_gateway",
+  "paymob_base_url",
+  "paymob_integration_ids",
+  "column_break_paymob",
+  "paymob_public_key",
+  "paymob_secret_key",
+  "paymob_hmac_secret",
   "listings_section",
   "free_listing_limit",
   "listing_expiry_days",
@@ -36,6 +46,9 @@
   "whatsapp_access_token",
   "whatsapp_otp_template",
   "whatsapp_template_language",
+  "whatsapp_request_paid_template",
+  "whatsapp_suggestion_template",
+  "whatsapp_refund_template",
   "sms_section",
   "sms_provider",
   "ai_section",
@@ -86,6 +99,62 @@
    "fieldname": "sla_hours",
    "fieldtype": "Int",
    "label": "First Suggestions SLA (hours)"
+  },
+  {
+   "default": "1",
+   "fieldname": "sla_max_extensions",
+   "fieldtype": "Int",
+   "label": "SLA Extensions a Seeker Can Take"
+  },
+  {
+   "default": "10",
+   "fieldname": "auto_match_limit",
+   "fieldtype": "Int",
+   "label": "Auto-matched Units per Request"
+  },
+  {
+   "fieldname": "payments_section",
+   "fieldtype": "Section Break",
+   "label": "Payments (Paymob)"
+  },
+  {
+   "default": "test",
+   "fieldname": "payment_gateway",
+   "fieldtype": "Select",
+   "label": "Payment Gateway",
+   "options": "test\npaymob",
+   "description": "test: a fake checkout page, allowed only in developer mode or with allow_test_payments in site config. paymob: real Paymob (use Paymob's test-mode keys for its sandbox)."
+  },
+  {
+   "default": "https://accept.paymob.com",
+   "fieldname": "paymob_base_url",
+   "fieldtype": "Data",
+   "label": "Paymob Base URL"
+  },
+  {
+   "fieldname": "paymob_integration_ids",
+   "fieldtype": "Data",
+   "label": "Paymob Integration IDs",
+   "description": "Comma-separated, e.g. card and wallet integration IDs."
+  },
+  {
+   "fieldname": "column_break_paymob",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "paymob_public_key",
+   "fieldtype": "Data",
+   "label": "Paymob Public Key"
+  },
+  {
+   "fieldname": "paymob_secret_key",
+   "fieldtype": "Password",
+   "label": "Paymob Secret Key"
+  },
+  {
+   "fieldname": "paymob_hmac_secret",
+   "fieldtype": "Password",
+   "label": "Paymob HMAC Secret"
   },
   {
    "fieldname": "listings_section",
@@ -239,6 +308,21 @@
    "label": "Template Language"
   },
   {
+   "fieldname": "whatsapp_request_paid_template",
+   "fieldtype": "Data",
+   "label": "دوّرلي Paid Template"
+  },
+  {
+   "fieldname": "whatsapp_suggestion_template",
+   "fieldtype": "Data",
+   "label": "دوّرلي Suggestion Template"
+  },
+  {
+   "fieldname": "whatsapp_refund_template",
+   "fieldtype": "Data",
+   "label": "دوّرلي Refund Template"
+  },
+  {
    "fieldname": "sms_section",
    "fieldtype": "Section Break",
    "label": "SMS fallback"
@@ -348,7 +432,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-20 14:00:00.000000",
+ "modified": "2026-12-20 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "App Settings",

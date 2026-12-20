@@ -33,6 +33,7 @@ def after_migrate():
 	ensure_roles()
 	ensure_indexes()
 	ensure_phash_column()
+	ensure_dawarly_kanban()
 
 
 def ensure_roles():
@@ -63,3 +64,43 @@ def ensure_phash_column():
 	"""
 	frappe.db.sql_ddl("ALTER TABLE `tabListing Image` ADD COLUMN IF NOT EXISTS `phash` BIGINT NULL")
 	frappe.db.sql_ddl("CREATE INDEX IF NOT EXISTS `phash` ON `tabListing Image` (`phash`)")
+
+
+DAWARLY_BOARD = "دوّرلي"
+# Kanban column -> indicator colour. Columns are the Search Request statuses.
+DAWARLY_COLUMNS = {
+	"new": "Gray",
+	"paid": "Orange",
+	"searching": "Yellow",
+	"shortlisted": "Blue",
+	"viewing": "Purple",
+	"closed_won": "Green",
+	"closed_lost": "Red",
+	"refunded": "Pink",
+}
+DAWARLY_CARD_FIELDS = ["summary", "assigned_to", "sla_due", "budget_max"]
+
+
+def ensure_dawarly_kanban():
+	"""The ops team's دوّرلي board in Desk: one column per request status.
+
+	Dragging a card saves the request, so the status machine and its guards
+	(see search_request.py) apply to the board too.
+	"""
+	if frappe.db.exists("Kanban Board", DAWARLY_BOARD):
+		return
+	frappe.get_doc(
+		{
+			"doctype": "Kanban Board",
+			"kanban_board_name": DAWARLY_BOARD,
+			"reference_doctype": "Search Request",
+			"field_name": "status",
+			"private": 0,
+			"show_labels": 1,
+			"fields": frappe.as_json(DAWARLY_CARD_FIELDS, indent=None),
+			"columns": [
+				{"column_name": status, "status": "Active", "indicator": colour}
+				for status, colour in DAWARLY_COLUMNS.items()
+			],
+		}
+	).insert(ignore_permissions=True)

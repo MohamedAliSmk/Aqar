@@ -8,6 +8,9 @@
     <p v-if="route.query.published" class="rounded-lg bg-surface-green-2 p-3 text-ink-green-7">
       إعلانك اتنشر! هيفضل ظاهر 30 يوم.
     </p>
+    <p v-if="route.query.review" class="rounded-lg bg-surface-amber-1 p-3 text-ink-gray-8">
+      إعلانك وصلنا. شكله شبه شقة منشورة قبل كده، ففريقنا هيراجعه الأول وبعدين يظهر.
+    </p>
 
     <Button variant="solid" size="lg" @click="router.push('/sell')">اعرض شقة جديدة</Button>
 

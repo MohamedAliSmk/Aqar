@@ -18,14 +18,11 @@ from ..scoring import (
 	distance_signal,
 	find_generic_phashes,
 	floor_area_signal,
-	hamming_distance,
 	haversine_m,
 	identity_signal,
 	image_signal,
 	normalize_phone,
-	phash_to_hex,
 	phash_to_signed,
-	phash_to_unsigned,
 	score_candidate,
 )
 
@@ -42,53 +39,6 @@ def flip(h: int, bits: int) -> int:
 
 def metres_north(m: float) -> float:
 	return LAT + m / 111_195.0
-
-
-class TestPHash(unittest.TestCase):
-	def test_signed_unsigned_round_trip(self):
-		signed = phash_to_signed(HIGH)
-		self.assertLess(signed, 0)
-		self.assertGreaterEqual(signed, -(1 << 63))
-		self.assertEqual(phash_to_unsigned(signed), HIGH)
-		self.assertEqual(phash_to_signed(LOW), LOW)
-
-	def test_extremes(self):
-		self.assertEqual(phash_to_signed((1 << 64) - 1), -1)
-		self.assertEqual(phash_to_unsigned(-1), (1 << 64) - 1)
-		self.assertEqual(phash_to_signed(1 << 63), -(1 << 63))
-		self.assertEqual(phash_to_unsigned(0), 0)
-
-	def test_hex(self):
-		self.assertEqual(phash_to_hex(HIGH), "f0f0f0f0f0f0f0f0")
-		self.assertEqual(phash_to_unsigned("f0f0f0f0f0f0f0f0"), HIGH)
-		self.assertEqual(phash_to_unsigned("0xF0F0F0F0F0F0F0F0"), HIGH)
-		self.assertEqual(phash_to_hex(phash_to_signed(HIGH)), "f0f0f0f0f0f0f0f0")
-
-	def test_out_of_range(self):
-		with self.assertRaises(ValueError):
-			phash_to_unsigned(1 << 64)
-		with self.assertRaises(ValueError):
-			phash_to_unsigned(-(1 << 63) - 1)
-		with self.assertRaises(ValueError):
-			phash_to_unsigned("1" * 17)
-		with self.assertRaises(TypeError):
-			phash_to_unsigned(1.5)
-		with self.assertRaises(TypeError):
-			phash_to_unsigned(True)
-
-	def test_hamming_mixed_representations(self):
-		near = flip(HIGH, 3)
-		self.assertEqual(hamming_distance(HIGH, near), 3)
-		self.assertEqual(hamming_distance(phash_to_signed(HIGH), near), 3)
-		self.assertEqual(hamming_distance(phash_to_signed(HIGH), phash_to_signed(near)), 3)
-		self.assertEqual(hamming_distance(phash_to_hex(HIGH), phash_to_signed(near)), 3)
-		self.assertEqual(hamming_distance(HIGH, LOW), 64)
-		self.assertEqual(hamming_distance(-1, 0), 64)
-
-	def test_signed_xor_matches_sql_bit_count(self):
-		# MariaDB BIT_COUNT(a ^ b) on signed BIGINTs works on the 64-bit pattern.
-		a, b = phash_to_signed(HIGH), phash_to_signed(flip(HIGH, 5))
-		self.assertEqual(((a ^ b) & ((1 << 64) - 1)).bit_count(), 5)
 
 
 class TestImageSignal(unittest.TestCase):

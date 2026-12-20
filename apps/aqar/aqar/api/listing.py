@@ -4,8 +4,13 @@ Flow in the app:
   1. upload_media() for each photo and the voice note -> upload the file
   2. parse(purpose, text, audio_url) -> draft Listing + background job
   3. parse_status(listing) until "done" (or listen to socket.io `aqar_listing_parse`)
-  4. review screen -> publish(listing, data)
+  4. review screen -> check_duplicates(listing, data)
+  5. dedup_status(listing) until "done" (or listen to socket.io `aqar_listing_dedup`)
+  6. if a duplicate was found, the app asks "owner or broker?" -> publish(listing, data)
 """
+
+import hashlib
+import json
 
 import frappe
 from frappe import _
@@ -13,6 +18,8 @@ from frappe.utils import cint
 
 from aqar import settings
 from aqar.api.auth import _require_app_user
+from aqar.dedup import scoring
+from aqar.dedup import units as dedup_units
 from aqar.listings import extraction
 from aqar.listings import fields as F
 from aqar.media import storage
@@ -27,6 +34,14 @@ EGYPT_BOUNDS = {"lat": (21.9, 31.8), "lng": (24.6, 37.1)}
 
 class ParseRateLimited(frappe.TooManyRequestsError):
 	pass
+
+
+class DedupCheckRequired(frappe.ValidationError):
+	"""publish() called before check_duplicates finished, or with different data."""
+
+
+class DuplicateOfOwnListing(frappe.ValidationError):
+	"""The advertiser already listed this unit (PRD: block, edit the old listing)."""
 
 
 def _me() -> tuple[str, dict]:
@@ -252,21 +267,139 @@ def auto_title(d: dict) -> str:
 	return f"{kind}{rooms} {purpose}{place}"
 
 
-@frappe.whitelist(methods=["POST"])
-def publish(listing: str, data: dict | str) -> dict:
-	"""Save the reviewed draft as a live listing on a new Property Unit.
+# Fields that feed the duplicate check. Changing any of them after the check
+# means checking again; price, payment, role etc. can still change.
+DEDUP_INPUTS = (
+	"images",
+	"lat",
+	"lng",
+	"floor",
+	"area_sqm",
+	"bedrooms",
+	"compound",
+	"district",
+	"city",
+	"title",
+	"description",
+)
 
-	Phase 3 adds duplicate detection here (listing.check_duplicates before
-	publish, attach_to_unit / manual_review). Until then every listing gets its
-	own unit.
+
+def dedup_fingerprint(d: dict) -> str:
+	payload = json.dumps({k: d.get(k) for k in DEDUP_INPUTS}, sort_keys=True, ensure_ascii=False)
+	return hashlib.sha256(payload.encode()).hexdigest()[:32]
+
+
+def _set_images(doc, urls: list[str], cover_index: int):
+	"""Make the draft's photo rows match `urls`, keeping rows (and their pHash) we already have."""
+	existing = {row.file_url: row for row in doc.images}
+	rows = []
+	for i, url in enumerate(urls):
+		row = existing.get(url) or {"file_url": url}
+		if isinstance(row, dict):
+			row.update({"sort_order": i, "is_cover": int(i == cover_index)})
+		else:
+			row.sort_order, row.is_cover = i, int(i == cover_index)
+		rows.append(row)
+	doc.set("images", rows)
+
+
+@frappe.whitelist(methods=["POST"])
+def check_duplicates(listing: str, data: dict | str) -> dict:
+	"""Start the duplicate check (background job) for the reviewed draft.
+
+	Poll dedup_status(listing) for the result, then call publish() with the
+	same data.
 	"""
 	me, info = _me()
 	doc = _own_draft(listing, me)
 	if doc.status != "draft":
 		frappe.throw(_("الإعلان ده اتنشر خلاص."), frappe.ValidationError)
 	d = clean_publish_data(frappe.parse_json(data) if isinstance(data, str) else data, me, info.user)
+	fingerprint = dedup_fingerprint(d)
+	job_id = f"aqar-listing-dedup-{doc.name}-{fingerprint[:8]}"
+	if doc.dedup_checked_hash == fingerprint and doc.dedup_status in ("queued", "running"):
+		return {"listing": doc.name, "job_id": job_id, "status": doc.dedup_status}
 
-	unit = frappe.get_doc(
+	_set_images(doc, d["images"], d["cover_index"])
+	doc.update(
+		{
+			"review_data": frappe.as_json(d),
+			"dedup_checked_hash": fingerprint,
+			"dedup_status": "queued",
+			"dedup_error": None,
+			"dedup_result": None,
+			"dedup_score": 0,
+		}
+	)
+	doc.flags.ignore_permissions = True
+	doc.save()
+	frappe.enqueue(
+		"aqar.dedup.jobs.check_listing",
+		queue="default",
+		timeout=300,
+		job_id=job_id,
+		enqueue_after_commit=True,
+		listing=doc.name,
+		checked_hash=fingerprint,
+	)
+	return {"listing": doc.name, "job_id": job_id, "status": "queued"}
+
+
+def unit_summary(unit: str) -> dict | None:
+	"""What the advertiser sees about an existing unit: no other advertiser's details."""
+	u = frappe.db.get_value(
+		"Property Unit",
+		unit,
+		["name", "district", "city", "compound", "bedrooms", "area_sqm", "floor", "canonical_listing"],
+		as_dict=True,
+	)
+	if not u:
+		return None
+	live = frappe.get_all(
+		"Listing",
+		filters={"unit": unit, "status": "active"},
+		pluck="name",
+		order_by="creation asc",
+		ignore_permissions=True,
+	)
+	cover_listing = u.canonical_listing or (live[0] if live else None)
+	cover = None
+	if cover_listing:
+		cover = frappe.db.get_value(
+			"Listing Image", {"parent": cover_listing, "parenttype": "Listing", "is_cover": 1}, "file_url"
+		)
+	return {
+		"name": u.name,
+		"district": u.district,
+		"city": u.city,
+		"compound": u.compound,
+		"bedrooms": u.bedrooms,
+		"area_sqm": u.area_sqm,
+		"floor": u.floor,
+		"cover": cover,
+		"listings": len(live),
+	}
+
+
+@frappe.whitelist(methods=["GET"])
+def dedup_status(listing: str) -> dict:
+	"""Progress of the duplicate check, and its decision once it is done.
+
+	decision: new_unit | attach_to_unit | manual_review | block_same_advertiser
+	"""
+	me, _info = _me()
+	doc = _own_draft(listing, me)
+	out = {"listing": doc.name, "status": doc.dedup_status or None, "error": doc.dedup_error}
+	if doc.dedup_status == "done" and doc.dedup_result:
+		result = frappe.parse_json(doc.dedup_result)
+		out["decision"] = result["decision"]
+		out["unit"] = unit_summary(result["unit"]) if result.get("unit") else None
+		out["own_listing"] = result.get("own_listing")
+	return out
+
+
+def _new_unit(d: dict):
+	return frappe.get_doc(
 		{
 			"doctype": "Property Unit",
 			**{f: d[f] for f in F.TEXT_FIELDS},
@@ -283,9 +416,59 @@ def publish(listing: str, data: dict | str) -> dict:
 		}
 	).insert(ignore_permissions=True)
 
+
+def _queue_for_review(doc, result: dict):
+	"""One pending Dedup Candidate per unit that scored in the review range or above."""
+	review_min = float(settings.get("dedup_manual_review_min"))
+	for c in result.get("candidates", []):
+		if c["score"] < review_min or c["unit"] == doc.unit:
+			continue
+		frappe.get_doc(
+			{
+				"doctype": "Dedup Candidate",
+				"listing": doc.name,
+				"candidate_unit": c["unit"],
+				"score": c["score"],
+				"signals": frappe.as_json(c["signals"]),
+				"decision": "pending",
+			}
+		).insert(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
+def publish(listing: str, data: dict | str) -> dict:
+	"""Publish the reviewed draft using the duplicate check's decision.
+
+	- new_unit: a new Property Unit, listing active.
+	- attach_to_unit: the listing joins the existing unit as another advertiser.
+	- manual_review: a new unit for now, listing "review" until ops merge or keep it.
+	- block_same_advertiser: refused; the advertiser should edit their old listing.
+	"""
+	me, info = _me()
+	doc = _own_draft(listing, me)
+	if doc.status != "draft":
+		frappe.throw(_("الإعلان ده اتنشر خلاص."), frappe.ValidationError)
+	d = clean_publish_data(frappe.parse_json(data) if isinstance(data, str) else data, me, info.user)
+	if doc.dedup_status != "done" or doc.dedup_checked_hash != dedup_fingerprint(d) or not doc.dedup_result:
+		frappe.throw(_("لازم نفحص الإعلان الأول. دوس انشر تاني."), DedupCheckRequired)
+
+	result = frappe.parse_json(doc.dedup_result)
+	decision = result["decision"]
+	if decision == scoring.BLOCK_SAME_ADVERTISER:
+		frappe.throw(
+			_("إنت نشرت الشقة دي قبل كده. عدّل إعلانك القديم بدل ما تنزلها تاني."), DuplicateOfOwnListing
+		)
+
+	unit = result.get("unit") if decision == scoring.ATTACH_TO_UNIT else None
+	if unit and frappe.db.get_value("Property Unit", unit, "status") != "active":
+		# The unit was rented/sold since the check: treat this as a new apartment listing.
+		unit, decision = None, scoring.NEW_UNIT
+	if not unit:
+		unit = _new_unit(d).name
+
 	doc.update(
 		{
-			"unit": unit.name,
+			"unit": unit,
 			"purpose": d["purpose"],
 			"advertiser_role": d["advertiser_role"],
 			"price_egp": d["price_egp"],
@@ -294,18 +477,24 @@ def publish(listing: str, data: dict | str) -> dict:
 			"furnished": int(d["furnished"]),
 			"title": d["title"],
 			"description": d["description"],
-			"status": "active",
-			"dedup_decision": "new_unit",
+			"status": "review" if decision == scoring.MANUAL_REVIEW else "active",
+			"dedup_decision": decision,
 		}
 	)
-	doc.set("images", [])
-	for i, url in enumerate(d["images"]):
-		doc.append("images", {"file_url": url, "sort_order": i, "is_cover": int(i == d["cover_index"])})
+	_set_images(doc, d["images"], d["cover_index"])
 	doc.flags.ignore_permissions = True
 	doc.save()
 
-	unit.db_set("canonical_listing", doc.name)
-	return {"listing": doc.name, "unit": unit.name, "status": doc.status, "expires_on": str(doc.expires_on)}
+	if decision == scoring.MANUAL_REVIEW:
+		_queue_for_review(doc, result)
+	dedup_units.refresh_canonical(unit)
+	return {
+		"listing": doc.name,
+		"unit": unit,
+		"status": doc.status,
+		"decision": decision,
+		"expires_on": str(doc.expires_on) if doc.expires_on else None,
+	}
 
 
 @frappe.whitelist(methods=["GET"])

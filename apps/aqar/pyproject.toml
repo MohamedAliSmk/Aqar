@@ -7,6 +7,7 @@ readme = "README.md"
 dynamic = ["version"]
 dependencies = [
     "anthropic>=2.23,<3",
+    "imagehash>=4.3,<5",
 ]
 
 [build-system]

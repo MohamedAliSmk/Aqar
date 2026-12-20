@@ -121,11 +121,51 @@ export interface PublishData extends Omit<Draft, 'confidence' | 'missing_fields'
   cover_index: number
 }
 
+export type DedupDecision = 'new_unit' | 'attach_to_unit' | 'manual_review' | 'block_same_advertiser'
+
+/** An existing unit the new listing may duplicate (no other advertiser's details). */
+export interface UnitSummary {
+  name: string
+  district: string | null
+  city: string | null
+  compound: string | null
+  bedrooms: number | null
+  area_sqm: number | null
+  floor: number | null
+  cover: string | null
+  listings: number
+}
+
+export interface DedupState {
+  listing: string
+  status: 'queued' | 'running' | 'done' | 'failed' | null
+  error: string | null
+  decision?: DedupDecision
+  unit?: UnitSummary | null
+  own_listing?: string | null
+}
+
+/** Start the duplicate check (background job) for the reviewed data. */
+export function checkDuplicates(listing: string, data: PublishData) {
+  return call<{ listing: string; job_id: string; status: string }>('aqar.api.listing.check_duplicates', {
+    listing,
+    data,
+  })
+}
+
+export function dedupStatus(listing: string) {
+  return call<DedupState>('aqar.api.listing.dedup_status', { listing }, { get: true })
+}
+
+/** Publish after the check, with the same data (the role and price may change). */
 export function publish(listing: string, data: PublishData) {
-  return call<{ listing: string; unit: string; status: string; expires_on: string }>(
-    'aqar.api.listing.publish',
-    { listing, data },
-  )
+  return call<{
+    listing: string
+    unit: string
+    status: 'active' | 'review'
+    decision: DedupDecision
+    expires_on: string | null
+  }>('aqar.api.listing.publish', { listing, data })
 }
 
 export function myListings() {

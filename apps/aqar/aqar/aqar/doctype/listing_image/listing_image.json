@@ -8,6 +8,7 @@
  "field_order": [
   "file_url",
   "phash_hex",
+  "is_generic",
   "width",
   "height",
   "sort_order",
@@ -29,6 +30,13 @@
    "label": "pHash (hex)",
    "length": 16,
    "read_only": 1
+  },
+  {
+   "fieldname": "is_generic",
+   "fieldtype": "Check",
+   "label": "Generic Image",
+   "read_only": 1,
+   "description": "Same picture appears in more than 5 units (e.g. developer renders); ignored by dedup."
   },
   {
    "fieldname": "width",

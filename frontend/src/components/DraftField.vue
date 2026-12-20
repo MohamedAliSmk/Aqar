@@ -1,16 +1,16 @@
 <template>
-  <div class="flex flex-col gap-1">
-    <label :for="id" class="flex items-center gap-2 text-sm text-ink-gray-6">
+  <div class="field">
+    <label :for="id" class="flex items-center gap-2 field-label">
       {{ LABELS[field] }}
-      <span v-if="missing" class="rounded bg-surface-red-2 px-1.5 text-xs text-ink-red-4">ناقص</span>
-      <span v-else-if="unsure" class="rounded bg-surface-amber-2 px-1.5 text-xs text-ink-gray-8">اتأكد</span>
+      <span v-if="missing" class="chip chip-red">ناقص</span>
+      <span v-else-if="unsure" class="chip chip-amber">اتأكد</span>
     </label>
     <select
       v-if="OPTIONS[field]"
       :id="id"
       :value="modelValue ?? ''"
-      class="h-10 rounded-lg border bg-surface-gray-1 px-3 text-base"
-      :class="borderClass"
+      class="input"
+      :class="stateClass"
       @change="emit('update:modelValue', ($event.target as HTMLSelectElement).value || null)"
     >
       <option value="">اختار</option>
@@ -23,8 +23,8 @@
       :type="numeric ? 'number' : 'text'"
       :inputmode="numeric ? 'numeric' : 'text'"
       :dir="numeric ? 'ltr' : 'rtl'"
-      class="h-10 rounded-lg border bg-surface-gray-1 px-3 text-base"
-      :class="borderClass"
+      class="input"
+      :class="[stateClass, numeric ? 'text-end' : '']"
       @input="onInput"
     />
   </div>
@@ -47,9 +47,7 @@ const emit = defineEmits<{ 'update:modelValue': [string | number | null] }>()
 
 const id = computed(() => `${props.idPrefix ?? 'f'}-${props.field}`)
 const numeric = computed(() => NUMERIC.has(props.field))
-const borderClass = computed(() =>
-  props.missing ? 'border-outline-red-3 bg-surface-red-1' : props.unsure ? 'border-outline-amber-2' : 'border-outline-gray-2',
-)
+const stateClass = computed(() => (props.missing ? 'input-missing' : props.unsure ? 'input-unsure' : ''))
 
 function onInput(e: Event) {
   const raw = (e.target as HTMLInputElement).value

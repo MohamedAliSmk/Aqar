@@ -1,23 +1,33 @@
 <template>
-  <main class="mx-auto flex min-h-screen max-w-md flex-col gap-5 p-6">
-    <h1 class="text-2xl font-bold text-ink-gray-9">دفع تجريبي</h1>
-    <p class="rounded-lg bg-surface-amber-1 p-3 text-sm text-ink-gray-8">
-      ده وضع التجربة: مفيش فلوس حقيقية بتتدفع. في التشغيل الحقيقي الصفحة دي بتبقى صفحة Paymob.
-    </p>
-    <p v-if="state" class="text-lg text-ink-gray-9">المبلغ: {{ formatMoney(state.amount) }} ج.م</p>
-    <ErrorMessage :message="error" />
-    <div v-if="state?.status === 'pending'" class="grid grid-cols-2 gap-2">
-      <Button variant="solid" size="lg" :loading="busy === 'paid'" @click="finish('paid')">ادفع (نجاح)</Button>
-      <Button variant="subtle" size="lg" :loading="busy === 'failed'" @click="finish('failed')">ارفض الكارت</Button>
-    </div>
-    <p v-else-if="state" class="text-ink-gray-6">الدفع ده خلص ({{ state.status }}).</p>
-  </main>
+  <div class="min-h-screen">
+    <AppHeader title="دفع تجريبي" :back="false" />
+    <main class="page flex flex-col gap-4 pt-4">
+      <p class="notice notice-warn">
+        <FlaskConical class="mt-0.5 h-5 w-5 shrink-0" />
+        <span>ده وضع التجربة: مفيش فلوس حقيقية بتتدفع. في التشغيل الحقيقي الصفحة دي بتبقى صفحة Paymob.</span>
+      </p>
+      <section v-if="state" class="card flex flex-col items-center gap-2 p-8 text-center">
+        <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><CreditCard class="h-7 w-7" /></span>
+        <p class="text-small text-sand-500">المبلغ</p>
+        <p class="font-display text-hero text-sand-900">{{ formatMoney(state.amount) }} <span class="text-h3">ج.م</span></p>
+      </section>
+      <FormError :message="error" />
+      <div v-if="state?.status === 'pending'" class="grid grid-cols-2 gap-2">
+        <UiButton size="lg" :loading="busy === 'paid'" @click="finish('paid')">ادفع (نجاح)</UiButton>
+        <UiButton variant="danger-soft" size="lg" :loading="busy === 'failed'" @click="finish('failed')">ارفض الكارت</UiButton>
+      </div>
+      <p v-else-if="state" class="notice notice-neutral">الدفع ده خلص ({{ state.status }}).</p>
+    </main>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, ErrorMessage } from 'frappe-ui'
+import { CreditCard, FlaskConical } from 'lucide-vue-next'
+import AppHeader from '@/components/ui/AppHeader.vue'
+import FormError from '@/components/ui/FormError.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { formatMoney, paymentStatus, testComplete, type PaymentState } from '@/lib/dawarly'
 
 const props = defineProps<{ payment: string }>()

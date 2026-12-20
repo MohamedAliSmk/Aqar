@@ -21,7 +21,7 @@ const config: CapacitorConfig = {
       // Hidden by the app once the first screen is ready (src/lib/shell.ts).
       launchAutoHide: false,
       launchShowDuration: 3000,
-      backgroundColor: '#0f766e',
+      backgroundColor: '#13614b',
       showSpinner: false,
     },
     PushNotifications: {

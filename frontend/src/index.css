@@ -1,13 +1,218 @@
 @import '@fontsource/ibm-plex-sans-arabic/400.css';
 @import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
 @import '@fontsource/ibm-plex-sans-arabic/700.css';
+@import '@fontsource-variable/alexandria/wght.css';
 @import 'frappe-ui/style.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Arabic first: frappe-ui puts InterVar first, which has no Arabic glyphs. */
-html {
-  font-family: 'IBM Plex Sans Arabic', InterVar, system-ui, sans-serif;
+@layer base {
+  /* Arabic first: frappe-ui puts InterVar first, which has no Arabic glyphs. */
+  html {
+    font-family: 'IBM Plex Sans Arabic', InterVar, system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    @apply bg-sand-50 text-sand-900;
+  }
+  body {
+    @apply bg-sand-50 text-body text-sand-900 antialiased;
+    letter-spacing: 0;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    letter-spacing: 0;
+  }
+  ::selection {
+    @apply bg-brand-200;
+  }
+  /* @tailwindcss/forms draws the select arrow on the right; RTL puts it on the left. */
+  [dir='rtl'] select {
+    background-position: left 0.6rem center;
+    padding-left: 2.25rem;
+    padding-right: 0.85rem;
+  }
+  input[type='search']::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+@layer components {
+  /* ---------- buttons ---------- */
+  .btn {
+    @apply inline-flex h-12 select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 text-body font-semibold transition duration-150 active:scale-[.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-sm {
+    @apply h-9 rounded-lg px-3.5 text-small;
+  }
+  .btn-lg {
+    @apply h-14 rounded-2xl px-6 text-lead;
+  }
+  .btn-icon {
+    @apply h-11 w-11 shrink-0 px-0;
+  }
+  .btn-primary {
+    @apply bg-brand-700 text-white shadow-brand hover:bg-brand-800;
+  }
+  .btn-accent {
+    @apply bg-accent-500 text-white shadow-accent hover:bg-accent-600;
+  }
+  .btn-soft {
+    @apply bg-brand-50 text-brand-800 hover:bg-brand-100;
+  }
+  .btn-outline {
+    @apply border border-sand-200 bg-white text-sand-800 hover:border-sand-300 hover:bg-sand-25;
+  }
+  .btn-ghost {
+    @apply text-sand-700 hover:bg-sand-100;
+  }
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+  .btn-danger-soft {
+    @apply bg-red-50 text-red-700 hover:bg-red-100;
+  }
+  .btn-whatsapp {
+    @apply bg-whatsapp text-white hover:brightness-95;
+  }
+  .link {
+    @apply font-medium text-brand-700 underline-offset-4 hover:underline;
+  }
+
+  /* ---------- form fields ---------- */
+  .field {
+    @apply flex flex-col gap-1.5;
+  }
+  .field-label {
+    @apply text-small font-medium text-sand-700;
+  }
+  .field-hint {
+    @apply text-cap text-sand-500;
+  }
+  .input {
+    @apply h-12 w-full rounded-xl border border-sand-200 bg-white px-4 text-body text-sand-900 shadow-none transition placeholder:text-sand-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15 disabled:bg-sand-50 disabled:text-sand-500;
+  }
+  textarea.input {
+    @apply h-auto py-3 leading-relaxed;
+  }
+  .input-missing {
+    @apply border-red-300 bg-red-50/60 focus:border-red-500 focus:ring-red-500/15;
+  }
+  .input-unsure {
+    @apply border-amber-300 focus:border-amber-500 focus:ring-amber-500/15;
+  }
+
+  /* ---------- surfaces ---------- */
+  .card {
+    @apply rounded-2xl bg-white shadow-card ring-1 ring-sand-900/[.04];
+  }
+  .card-pad {
+    @apply p-5;
+  }
+  .section-title {
+    @apply font-display text-h3 text-sand-900;
+  }
+  .eyebrow {
+    @apply text-cap font-semibold text-sand-500;
+  }
+  .divider {
+    @apply h-px w-full bg-sand-100;
+  }
+
+  /* ---------- chips, pills, segmented ---------- */
+  .chip {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-cap font-semibold;
+  }
+  .chip-brand {
+    @apply bg-brand-50 text-brand-700;
+  }
+  .chip-accent {
+    @apply bg-accent-50 text-accent-700;
+  }
+  .chip-neutral {
+    @apply bg-sand-100 text-sand-700;
+  }
+  .chip-amber {
+    @apply bg-amber-50 text-amber-800;
+  }
+  .chip-red {
+    @apply bg-red-50 text-red-700;
+  }
+  .chip-blue {
+    @apply bg-blue-50 text-blue-700;
+  }
+  .toggle-pill {
+    @apply inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-sand-200 bg-white px-4 text-small font-medium text-sand-700 transition hover:border-sand-300;
+  }
+  .toggle-pill[aria-pressed='true'] {
+    @apply border-brand-700 bg-brand-700 text-white;
+  }
+  .segmented {
+    @apply inline-flex rounded-xl bg-sand-100 p-1;
+  }
+  .segmented > button {
+    @apply flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-4 text-small font-medium text-sand-600 transition;
+  }
+  .segmented > button[aria-pressed='true'] {
+    @apply bg-white text-sand-900 shadow-card;
+  }
+
+  /* ---------- notices ---------- */
+  .notice {
+    @apply flex gap-3 rounded-xl p-4 text-small leading-relaxed;
+  }
+  .notice-success {
+    @apply bg-brand-50 text-brand-900;
+  }
+  .notice-warn {
+    @apply bg-amber-50 text-amber-900;
+  }
+  .notice-info {
+    @apply bg-blue-50 text-blue-900;
+  }
+  .notice-error {
+    @apply bg-red-50 text-red-800;
+  }
+  .notice-neutral {
+    @apply bg-sand-100 text-sand-700;
+  }
+
+  /* ---------- page layout ---------- */
+  .page {
+    @apply mx-auto w-full max-w-lg px-4 pb-32 pt-2 md:pb-16;
+  }
+  .page-wide {
+    @apply mx-auto w-full max-w-5xl px-4 pb-32 pt-2 md:pb-16;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Leaflet controls follow the app's look. */
+.leaflet-container {
+  font-family: inherit;
+  @apply bg-sand-100;
+}
+.leaflet-bar a {
+  @apply text-sand-800;
+}
+
+/* Hero backdrop: Nile green with a faint eight-point-star lattice. */
+.hero-bg {
+  background-color: #0f4034;
+  background-image:
+    radial-gradient(120% 80% at 100% 0%, rgba(73, 178, 140, 0.35) 0%, rgba(73, 178, 140, 0) 60%),
+    radial-gradient(90% 70% at 0% 100%, rgba(241, 90, 18, 0.18) 0%, rgba(241, 90, 18, 0) 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M28 8l6 14 14 6-14 6-6 14-6-14-14-6 14-6z'/%3E%3Crect x='18' y='18' width='20' height='20' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.photo-add {
+  @apply flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-brand-200 bg-brand-50/40 text-small font-medium text-brand-700 transition hover:bg-brand-50;
 }

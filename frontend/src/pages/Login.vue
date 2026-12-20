@@ -1,86 +1,87 @@
 <template>
-  <main class="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
-    <header class="flex flex-col gap-2">
-      <RouterLink to="/" class="text-sm text-ink-gray-5">→ الرئيسية</RouterLink>
-      <h1 class="text-2xl font-bold text-ink-gray-9">تسجيل الدخول</h1>
-      <p class="text-base text-ink-gray-6">
-        <template v-if="step === 'phone'">اكتب رقم موبايلك وهنبعتلك كود على واتساب.</template>
-        <template v-else>
-          بعتنا كود من {{ CODE_LENGTH }} أرقام على واتساب للرقم
-          <bdi dir="ltr" class="font-medium text-ink-gray-8">{{ displayPhone }}</bdi>
-        </template>
-      </p>
-    </header>
+  <div class="flex min-h-screen flex-col">
+    <AppHeader back="/" />
+    <main class="mx-auto flex w-full max-w-sm flex-1 flex-col gap-8 px-5 pb-10 pt-4">
+      <header class="flex flex-col items-center gap-4 text-center">
+        <Logo size="lg" :with-name="false" />
+        <div class="flex flex-col gap-2">
+          <h1 class="font-display text-h1">{{ step === 'phone' ? 'أهلًا بيك' : 'اكتب الكود' }}</h1>
+          <p class="text-body text-sand-600">
+            <template v-if="step === 'phone'">اكتب رقم موبايلك وهنبعتلك كود على واتساب.</template>
+            <template v-else>
+              بعتنا كود من {{ CODE_LENGTH }} أرقام على واتساب للرقم
+              <bdi dir="ltr" class="font-semibold text-sand-900">{{ displayPhone }}</bdi>
+            </template>
+          </p>
+        </div>
+      </header>
 
-    <form v-if="step === 'phone'" class="flex flex-col gap-4" @submit.prevent="submitPhone">
-      <FormControl
-        v-model="phone"
-        label="رقم الموبايل"
-        type="tel"
-        inputmode="tel"
-        autocomplete="tel"
-        placeholder="01xxxxxxxxx"
-        dir="ltr"
-        size="lg"
-        :disabled="loading"
-      />
-      <ErrorMessage :message="error" />
-      <Button variant="solid" size="lg" type="submit" :loading="loading" :disabled="!phone.trim()">
-        ابعتلي الكود
-      </Button>
-      <p class="text-center text-xs text-ink-gray-5">
-        لما تسجّل، إنت موافق على
-        <RouterLink :to="{ name: 'Privacy' }" class="underline">سياسة الخصوصية</RouterLink>.
-      </p>
-    </form>
+      <form v-if="step === 'phone'" class="flex flex-col gap-4" @submit.prevent="submitPhone">
+        <div class="field">
+          <label for="phone" class="field-label">رقم الموبايل</label>
+          <div class="relative">
+            <input
+              id="phone"
+              v-model="phone"
+              class="input h-14 !pl-12 text-lead tracking-wider"
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel"
+              placeholder="01xxxxxxxxx"
+              dir="ltr"
+              :disabled="loading"
+            />
+            <Smartphone class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sand-400" />
+          </div>
+        </div>
+        <FormError :message="error" />
+        <UiButton type="submit" size="lg" block :loading="loading" :disabled="!phone.trim()">
+          <template #icon><MessageCircle class="h-5 w-5" /></template>
+          ابعتلي الكود
+        </UiButton>
+        <p class="text-center text-cap text-sand-500">
+          لما تسجّل، إنت موافق على
+          <RouterLink :to="{ name: 'Privacy' }" class="link">سياسة الخصوصية</RouterLink>.
+        </p>
+      </form>
 
-    <form v-else class="flex flex-col gap-4" @submit.prevent="submitCode">
-      <FormControl
-        ref="codeInput"
-        v-model="code"
-        label="الكود"
-        type="text"
-        inputmode="numeric"
-        autocomplete="one-time-code"
-        :maxlength="CODE_LENGTH"
-        placeholder="------"
-        dir="ltr"
-        size="lg"
-        class="tracking-[0.5em]"
-        :disabled="loading"
-      />
-      <ErrorMessage :message="error" />
-      <Button
-        variant="solid"
-        size="lg"
-        type="submit"
-        :loading="loading"
-        :disabled="code.trim().length !== CODE_LENGTH"
-      >
-        دخول
-      </Button>
-      <div class="flex items-center justify-between text-sm">
-        <button type="button" class="text-ink-gray-6 underline" @click="changePhone">
-          غيّر الرقم
-        </button>
-        <button
-          type="button"
-          class="text-ink-gray-6 underline disabled:no-underline disabled:opacity-60"
-          :disabled="resendIn > 0 || loading"
-          @click="resend"
-        >
-          <template v-if="resendIn > 0">ابعت تاني بعد {{ resendIn }} ث</template>
-          <template v-else>ابعت الكود تاني</template>
-        </button>
-      </div>
-    </form>
-  </main>
+      <form v-else class="flex flex-col gap-4" @submit.prevent="submitCode">
+        <label for="code" class="sr-only">الكود</label>
+        <input
+          id="code"
+          v-model="code"
+          class="input h-16 text-center font-display text-h1 tracking-[0.6em]"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          :maxlength="CODE_LENGTH"
+          placeholder="••••••"
+          dir="ltr"
+          :disabled="loading"
+          autofocus
+        />
+        <FormError :message="error" />
+        <UiButton type="submit" size="lg" block :loading="loading" :disabled="code.trim().length !== CODE_LENGTH">دخول</UiButton>
+        <div class="flex items-center justify-between text-small">
+          <button type="button" class="link" @click="changePhone">غيّر الرقم</button>
+          <button type="button" class="font-medium text-brand-700 disabled:text-sand-400" :disabled="resendIn > 0 || loading" @click="resend">
+            <template v-if="resendIn > 0">ابعت تاني بعد {{ resendIn }} ث</template>
+            <template v-else>ابعت الكود تاني</template>
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, ErrorMessage, FormControl } from 'frappe-ui'
+import { MessageCircle, Smartphone } from 'lucide-vue-next'
+import AppHeader from '@/components/ui/AppHeader.vue'
+import FormError from '@/components/ui/FormError.vue'
+import Logo from '@/components/ui/Logo.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { ApiError } from '@/lib/api'
 import { formatPhone } from '@/lib/phone'
 import { sendOtp, verifyOtp } from '@/lib/session'

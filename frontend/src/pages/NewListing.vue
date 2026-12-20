@@ -1,106 +1,112 @@
 <template>
-  <main class="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
-    <header class="flex flex-col gap-2">
-      <RouterLink to="/" class="text-sm text-ink-gray-5">→ الرئيسية</RouterLink>
-      <h1 class="text-2xl font-bold text-ink-gray-9">اعرض شقتك</h1>
-      <p class="text-base text-ink-gray-6">احكي عن الشقة بصوتك أو اكتب، وإحنا نملا البيانات. إنت بس تراجع.</p>
-    </header>
+  <div class="min-h-screen">
+    <AppHeader title="اعرض شقتك" />
+    <main class="page flex flex-col gap-5 pt-4">
+      <Steps :current="1" />
 
-    <section class="flex flex-col gap-2">
-      <p class="text-sm text-ink-gray-6">عايز</p>
-      <div class="grid grid-cols-2 gap-2">
-        <button
-          v-for="p in purposes"
-          :key="p.value"
-          type="button"
-          class="rounded-lg border p-3 text-center font-medium"
-          :class="purpose === p.value ? 'border-outline-gray-5 bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-2 text-ink-gray-7'"
-          @click="purpose = p.value"
-        >
-          {{ p.label }}
-        </button>
-      </div>
-    </section>
-
-    <section class="flex flex-col gap-3 rounded-lg border border-outline-gray-2 p-4">
-      <p class="font-medium text-ink-gray-8">سجّل فويس</p>
-      <p class="text-sm text-ink-gray-5">
-        قول مثلًا: "شقة 3 أوض في التجمع، 160 متر، الدور التاني، سوبر لوكس، 15 ألف في الشهر". لحد دقيقتين.
-      </p>
-      <template v-if="rec.supported">
-        <div v-if="rec.recording.value" class="flex items-center gap-3">
-          <span class="h-3 w-3 animate-pulse rounded-full bg-surface-red-5" />
-          <span class="font-medium tabular-nums" dir="ltr">{{ formatSeconds(rec.seconds.value) }} / {{ formatSeconds(MAX_SECONDS) }}</span>
-          <Button class="ms-auto" variant="solid" theme="red" @click="rec.stop()">وقّف</Button>
-        </div>
-        <div v-else-if="rec.blob.value" class="flex flex-col gap-2">
-          <audio :src="audioUrl" controls class="w-full" />
-          <Button variant="subtle" @click="rec.discard()">امسح وسجّل تاني</Button>
-        </div>
-        <Button v-else variant="subtle" size="lg" @click="rec.start()">ابدأ التسجيل</Button>
-      </template>
-      <p v-else class="text-sm text-ink-gray-5">المتصفح ده مش بيسجّل صوت. اكتب الإعلان تحت.</p>
-      <ErrorMessage :message="rec.error.value" />
-    </section>
-
-    <FormControl
-      v-model="text"
-      type="textarea"
-      label="أو اكتب (أو زوّد على الفويس)"
-      placeholder="اكتب أي حاجة عن الشقة بالطريقة اللي تريحك"
-      :rows="4"
-    />
-
-    <section class="flex flex-col gap-3">
-      <div class="flex items-baseline justify-between">
-        <p class="font-medium text-ink-gray-8">الصور</p>
-        <span class="text-sm text-ink-gray-5">{{ photos.length }} (من {{ MIN_PHOTOS }} لـ {{ MAX_PHOTOS }} صورة)</span>
-      </div>
-      <div class="grid grid-cols-3 gap-2">
-        <div v-for="(p, i) in photos" :key="p.id" class="relative aspect-square overflow-hidden rounded-lg bg-surface-gray-2">
-          <img :src="p.preview" class="h-full w-full object-cover" :class="p.url ? '' : 'opacity-50'" alt="" />
-          <span v-if="!p.url && !p.failed" class="absolute inset-0 flex items-center justify-center text-xs text-ink-gray-8">بيترفع...</span>
-          <span v-if="p.failed" class="absolute inset-0 flex items-center justify-center bg-surface-red-2 text-xs text-ink-red-4">فشل</span>
-          <button type="button" class="absolute end-1 top-1 rounded-full bg-surface-white px-2 text-sm" aria-label="امسح" @click="removePhoto(i)">×</button>
-        </div>
-        <template v-if="native && photos.length < MAX_PHOTOS">
-          <button
-            type="button"
-            class="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-outline-gray-3 text-sm text-ink-gray-7"
-            @click="addNative('camera')"
-          >
-            <span class="text-2xl">📷</span>صوّر
+      <section class="flex flex-col gap-2">
+        <p class="field-label">عايز</p>
+        <div class="segmented w-full">
+          <button v-for="p in purposes" :key="p.value" type="button" class="h-11 text-body" :aria-pressed="purpose === p.value" @click="purpose = p.value">
+            <component :is="p.icon" class="h-4 w-4" />{{ p.label }}
           </button>
-          <button
-            type="button"
-            class="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-outline-gray-3 text-sm text-ink-gray-7"
-            @click="addNative('gallery')"
-          >
-            <span class="text-2xl">🖼️</span>من المعرض
-          </button>
+        </div>
+      </section>
+
+      <!-- Voice first (PRD FR-1) -->
+      <section class="card flex flex-col items-center gap-4 overflow-hidden p-6 text-center">
+        <div class="flex flex-col gap-1">
+          <h2 class="section-title">احكي عن الشقة بصوتك</h2>
+          <p class="text-small text-sand-500">
+            قول مثلًا: «شقة 3 أوض في التجمع، 160 متر، الدور التاني، سوبر لوكس، 15 ألف في الشهر». لحد دقيقتين.
+          </p>
+        </div>
+        <template v-if="rec.supported">
+          <template v-if="rec.blob.value && !rec.recording.value">
+            <audio :src="audioUrl" controls class="w-full" />
+            <UiButton variant="ghost" size="sm" @click="rec.discard()">
+              <template #icon><RotateCcw class="h-4 w-4" /></template>
+              امسح وسجّل تاني
+            </UiButton>
+          </template>
+          <template v-else>
+            <MicButton size="lg" tone="solid" :recording="rec.recording.value" label="ابدأ التسجيل" @click="rec.recording.value ? rec.stop() : rec.start()" />
+            <p v-if="rec.recording.value" class="flex items-center gap-2 font-semibold tabular-nums text-accent-600" dir="ltr">
+              <span class="h-2 w-2 animate-pulse rounded-full bg-accent-500" />
+              {{ formatSeconds(rec.seconds.value) }} / {{ formatSeconds(MAX_SECONDS) }}
+            </p>
+            <p v-else class="text-small font-medium text-brand-700">دوس وابدأ اتكلم</p>
+          </template>
         </template>
-        <label
-          v-else-if="photos.length < MAX_PHOTOS"
-          class="flex aspect-square cursor-pointer items-center justify-center rounded-lg border border-dashed border-outline-gray-3 text-3xl text-ink-gray-5"
-        >
-          +
-          <input type="file" accept="image/*" multiple class="hidden" @change="addPhotos" />
-        </label>
-      </div>
-    </section>
+        <p v-else class="notice notice-neutral">المتصفح ده مش بيسجّل صوت. اكتب الإعلان تحت.</p>
+        <FormError :message="rec.error.value" />
+      </section>
 
-    <ErrorMessage :message="error" />
-    <Button variant="solid" size="lg" :loading="submitting" :disabled="!canSubmit" @click="submit">
-      كمّل للمراجعة
-    </Button>
-    <p v-if="!photosOk" class="-mt-4 text-center text-sm text-ink-gray-5">محتاجين {{ MIN_PHOTOS }} صور على الأقل.</p>
-  </main>
+      <div class="field">
+        <label for="text" class="field-label">أو اكتب (أو زوّد على الفويس)</label>
+        <textarea id="text" v-model="text" class="input" rows="4" placeholder="اكتب أي حاجة عن الشقة بالطريقة اللي تريحك" />
+      </div>
+
+      <section class="flex flex-col gap-3">
+        <div class="flex items-baseline justify-between">
+          <h2 class="section-title">الصور</h2>
+          <span class="text-small" :class="photosOk ? 'text-brand-700' : 'text-sand-500'">
+            {{ formatNumber(uploaded.length) }} من {{ formatNumber(MIN_PHOTOS) }} على الأقل (لحد {{ formatNumber(MAX_PHOTOS) }})
+          </span>
+        </div>
+        <div class="h-1.5 overflow-hidden rounded-full bg-sand-100">
+          <div class="h-full rounded-full bg-brand-600 transition-all" :style="{ width: `${Math.min(100, (uploaded.length / MIN_PHOTOS) * 100)}%` }" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div v-for="(p, i) in photos" :key="p.id" class="relative aspect-square overflow-hidden rounded-xl bg-sand-100">
+            <img :src="p.preview" class="h-full w-full object-cover" :class="p.url ? '' : 'opacity-50'" alt="" />
+            <span v-if="!p.url && !p.failed" class="absolute inset-0 flex items-center justify-center"><Spinner class="h-6 w-6 text-brand-700" /></span>
+            <span v-if="p.failed" class="absolute inset-0 flex items-center justify-center bg-red-50/90 text-cap font-semibold text-red-700">فشل</span>
+            <span v-if="i === 0 && p.url" class="chip absolute bottom-1.5 start-1.5 bg-white/95 text-sand-800">الغلاف</span>
+            <button type="button" class="absolute end-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-sand-900/60 text-white backdrop-blur" aria-label="امسح" @click="removePhoto(i)">
+              <X class="h-4 w-4" />
+            </button>
+          </div>
+          <template v-if="native && photos.length < MAX_PHOTOS">
+            <button type="button" class="photo-add" @click="addNative('camera')"><Camera class="h-7 w-7" />صوّر</button>
+            <button type="button" class="photo-add" @click="addNative('gallery')"><ImagePlus class="h-7 w-7" />من المعرض</button>
+          </template>
+          <label v-else-if="photos.length < MAX_PHOTOS" class="photo-add cursor-pointer">
+            <ImagePlus class="h-7 w-7" />
+            ضيف صور
+            <input type="file" accept="image/*" multiple class="hidden" @change="addPhotos" />
+          </label>
+        </div>
+      </section>
+
+      <FormError :message="error" />
+    </main>
+
+    <!-- Sticky next step -->
+    <footer class="fixed inset-x-0 bottom-0 z-30 border-t border-sand-100 bg-white/95 backdrop-blur-md" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))">
+      <div class="mx-auto flex max-w-lg flex-col gap-1.5 px-4 pt-3">
+        <UiButton size="lg" block :loading="submitting" :disabled="!canSubmit" @click="submit">
+          كمّل للمراجعة
+          <ArrowLeft class="h-5 w-5" />
+        </UiButton>
+        <p v-if="!photosOk" class="text-center text-cap text-sand-500">محتاجين {{ formatNumber(MIN_PHOTOS) }} صور على الأقل.</p>
+        <p v-else-if="!rec.blob.value && !text.trim()" class="text-center text-cap text-sand-500">سجّل فويس أو اكتب عن الشقة.</p>
+      </div>
+    </footer>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, ErrorMessage, FormControl } from 'frappe-ui'
+import { ArrowLeft, Camera, ImagePlus, KeyRound, RotateCcw, Tag, X } from 'lucide-vue-next'
+import Steps from '@/components/ListingSteps.vue'
+import AppHeader from '@/components/ui/AppHeader.vue'
+import FormError from '@/components/ui/FormError.vue'
+import MicButton from '@/components/ui/MicButton.vue'
+import Spinner from '@/components/ui/Spinner.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import { formatNumber } from '@/lib/search'
 import { ApiError } from '@/lib/api'
 import { compressImage, savePhotos, startParse, uploadMedia, type Purpose } from '@/lib/listing'
 import { formatSeconds, MAX_SECONDS, useRecorder } from '@/lib/recorder'
@@ -119,10 +125,10 @@ interface Photo {
 const router = useRouter()
 const native = isNativeApp()
 const rec = useRecorder()
-const purposes: { value: Purpose; label: string }[] = [
-  { value: 'rent', label: 'أأجّر' },
-  { value: 'sale', label: 'أبيع' },
-]
+const purposes = [
+  { value: 'rent', label: 'أأجّر', icon: KeyRound },
+  { value: 'sale', label: 'أبيع', icon: Tag },
+] satisfies { value: Purpose; label: string; icon: unknown }[]
 const purpose = ref<Purpose>('rent')
 const text = ref('')
 const photos = ref<Photo[]>([])

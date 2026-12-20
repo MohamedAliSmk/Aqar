@@ -1,14 +1,15 @@
 <template>
   <div class="flex flex-col gap-2">
     <!-- Leaflet adds its own classes to the inner div, so reactive classes live on the wrapper. -->
-    <div class="overflow-hidden rounded-lg border" :class="invalid ? 'border-outline-red-3' : 'border-outline-gray-2'">
+    <div class="overflow-hidden rounded-xl ring-1" :class="invalid ? 'ring-2 ring-red-400' : 'ring-sand-200'">
       <div ref="el" class="h-64 w-full" />
     </div>
-    <div class="flex items-center justify-between text-sm">
-      <span :class="invalid ? 'text-ink-red-4' : 'text-ink-gray-5'">
+    <div class="flex items-center justify-between gap-3 text-small">
+      <span :class="invalid ? 'font-medium text-red-700' : 'text-sand-500'">
         {{ modelValue ? 'تقدر تسحب الدبوس لمكان الشقة بالظبط.' : 'دوس على الخريطة مكان الشقة.' }}
       </span>
-      <button type="button" class="text-ink-gray-7 underline" :disabled="locating" @click="locate">
+      <button type="button" class="btn btn-sm btn-soft shrink-0" :disabled="locating" @click="locate">
+        <LocateFixed class="h-4 w-4" />
         {{ locating ? 'بندوّر...' : 'أنا في الشقة دلوقتي' }}
       </button>
     </div>
@@ -18,6 +19,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import L from 'leaflet'
+import { LocateFixed } from 'lucide-vue-next'
 import 'leaflet/dist/leaflet.css'
 import { currentPosition } from '@/lib/native'
 
@@ -33,7 +35,7 @@ const emit = defineEmits<{ 'update:modelValue': [LatLng] }>()
 const DEFAULT_VIEW: [number, number] = [30.0444, 31.2357]
 const pinIcon = L.divIcon({
   className: '',
-  html: '<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:#171717;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>',
+  html: '<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:#13614b;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>',
   iconSize: [22, 22],
   iconAnchor: [11, 22],
 })

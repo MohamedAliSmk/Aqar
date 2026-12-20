@@ -1,10 +1,10 @@
 <template>
-  <div class="relative overflow-hidden rounded-lg border border-outline-gray-2">
-    <div ref="el" class="h-[60vh] w-full" />
+  <div class="relative overflow-hidden rounded-2xl shadow-card ring-1 ring-sand-900/5">
+    <div ref="el" class="h-[calc(100vh-15rem)] min-h-80 w-full" />
     <button
       v-if="moved"
       type="button"
-      class="absolute left-1/2 top-3 z-[1000] -translate-x-1/2 rounded-full bg-surface-gray-9 px-4 py-1.5 text-sm text-ink-white shadow"
+      class="absolute left-1/2 top-3 z-[1000] flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-brand-700 px-4 py-2 text-small font-semibold text-white shadow-float"
       @click="searchHere"
     >
       دوّر في المنطقة دي
@@ -50,7 +50,7 @@ function draw(fit: boolean) {
     if (u.lat === null || u.lng === null) continue
     const icon = L.divIcon({
       className: '',
-      html: `<div style="transform:translate(-50%,-100%);display:inline-block;white-space:nowrap;background:#171717;color:#fff;border-radius:999px;padding:2px 8px;font:600 12px 'IBM Plex Sans Arabic',sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)">${escape(priceOf(u))}</div>`,
+      html: `<div style="transform:translate(-50%,-100%);display:inline-block;white-space:nowrap;background:#13614b;color:#fff;border:2px solid #fff;border-radius:999px;padding:3px 10px;font:700 12px 'IBM Plex Sans Arabic',sans-serif;box-shadow:0 4px 12px -2px rgba(19,97,75,.5)">${escape(priceOf(u))}</div>`,
       iconSize: [0, 0],
     })
     L.marker([u.lat, u.lng], { icon })

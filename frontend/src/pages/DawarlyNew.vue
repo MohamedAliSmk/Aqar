@@ -1,92 +1,124 @@
 <template>
-  <main class="mx-auto flex min-h-screen max-w-md flex-col gap-5 p-6">
-    <header class="flex flex-col gap-2">
-      <RouterLink to="/" class="text-sm text-ink-gray-5">→ الرئيسية</RouterLink>
-      <h1 class="text-2xl font-bold text-ink-gray-9">دوّرلي</h1>
-      <p class="text-ink-gray-6">قولنا بتدور على إيه، وفريقنا يدوّرلك ويبعتلك ترشيحات هنا وعلى واتساب.</p>
-    </header>
-
-    <section class="flex flex-col gap-2 rounded-lg border border-outline-gray-2 p-3">
-      <p class="text-sm font-medium text-ink-gray-8">قول أو اكتب طلبك</p>
-      <div class="flex items-center gap-2">
-        <input
-          v-model="text"
-          class="min-w-0 flex-1 rounded border-outline-gray-2 text-base"
-          placeholder="عايز شقة 3 أوض في التجمع تحت 15 ألف، أنقل أول الشهر"
-          :disabled="parsing || rec.recording.value"
-          @keydown.enter.prevent="understand()"
-        />
-        <button
-          v-if="rec.supported"
-          type="button"
-          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-          :class="rec.recording.value ? 'animate-pulse bg-surface-red-5 text-ink-white' : 'bg-surface-gray-2 text-ink-gray-8'"
-          :aria-label="rec.recording.value ? 'وقّف التسجيل' : 'سجّل طلبك'"
-          :disabled="parsing"
-          @click="rec.recording.value ? rec.stop() : rec.start()"
-        >
-          <svg v-if="!rec.recording.value" viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-            <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z" />
-          </svg>
-          <span v-else class="h-3 w-3 rounded-sm bg-surface-white" />
-        </button>
-        <Button :loading="parsing" :disabled="!text.trim() || rec.recording.value" @click="understand()">املا</Button>
-      </div>
-      <p v-if="rec.recording.value" class="text-sm text-ink-gray-6">بنسمعك... ({{ formatSeconds(rec.seconds.value) }})</p>
-      <p v-else-if="parsing" class="text-sm text-ink-gray-6">بنفهم طلبك...</p>
-      <p v-else-if="filled" class="text-sm text-ink-green-7">ملينا الفورم من كلامك. راجعه تحت.</p>
-      <ErrorMessage :message="parseError || rec.error.value" />
-    </section>
-
-    <form class="flex flex-col gap-4" @submit.prevent="submit">
-      <div class="grid grid-cols-2 gap-2">
-        <Button
-          v-for="p in purposes"
-          :key="p.value"
-          type="button"
-          :variant="form.purpose === p.value ? 'solid' : 'subtle'"
-          @click="form.purpose = p.value"
-        >
-          {{ p.label }}
-        </Button>
-      </div>
-      <FormControl v-model="districts" label="المنطقة (افصل بفاصلة لو أكتر من واحدة)" placeholder="التجمع الخامس، الرحاب" />
-      <div class="grid grid-cols-2 gap-2">
-        <FormControl v-model="form.budget_min" type="number" inputmode="numeric" label="أقل ميزانية" placeholder="اختياري" />
-        <FormControl
-          v-model="form.budget_max"
-          type="number"
-          inputmode="numeric"
-          :label="form.purpose === 'rent' ? 'أقصى إيجار في الشهر' : 'أقصى سعر'"
-        />
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <FormControl v-model="form.bedrooms_min" type="select" :options="roomOptions" label="عدد الأوض" />
-        <FormControl v-model="form.move_in_by" type="date" label="عايز تنقل قبل" placeholder="اختياري" :min="todayIso" />
-      </div>
-
-      <section class="flex flex-col gap-1 rounded-lg bg-surface-gray-1 p-3 text-sm text-ink-gray-7">
-        <p class="font-medium text-ink-gray-9">رسوم جدية {{ formatMoney(fee) }} ج.م</p>
-        <p>بتتخصم من العمولة لو قفلنا الصفقة.</p>
-        <p>لو مبعتناش ترشيحات خلال {{ slaHours }} ساعة، فلوسك بترجعلك أوتوماتيك.</p>
+  <div class="min-h-screen">
+    <AppHeader title="دوّرلي" back="/" />
+    <main class="page flex flex-col gap-5 pt-4">
+      <!-- What دوّرلي is, in one glance -->
+      <section class="relative overflow-hidden rounded-3xl bg-accent-500 p-5 text-white shadow-accent">
+        <Radar class="absolute -bottom-6 -start-6 h-32 w-32 text-white/15" stroke-width="1.2" />
+        <div class="relative flex flex-col gap-2">
+          <h2 class="font-display text-h2">قولنا بتدور على إيه</h2>
+          <p class="text-small text-white/90">فريقنا يدوّرلك ويبعتلك ترشيحات هنا وعلى واتساب.</p>
+          <ul class="mt-1 flex flex-col gap-1.5 text-small">
+            <li class="flex items-center gap-2"><CircleCheck class="h-4 w-4" />ترشيحات خلال {{ formatNumber(slaHours) }} ساعة</li>
+            <li class="flex items-center gap-2"><CircleCheck class="h-4 w-4" />فلوسك ترجع لو مبعتناش حاجة</li>
+          </ul>
+        </div>
       </section>
 
-      <ErrorMessage :message="error" />
-      <Button type="submit" variant="solid" size="lg" :loading="busy" :disabled="!canSubmit">
-        ادفع {{ formatMoney(fee) }} ج.م وابدأ
-      </Button>
-    </form>
-  </main>
+      <!-- Voice or text fills the form -->
+      <section class="card card-pad flex flex-col gap-3">
+        <p class="field-label">قول أو اكتب طلبك، وإحنا نملا الفورم</p>
+        <div class="flex items-center gap-2">
+          <input
+            v-model="text"
+            class="input min-w-0 flex-1"
+            placeholder="عايز شقة 3 أوض في التجمع تحت 15 ألف، أنقل أول الشهر"
+            :disabled="parsing || rec.recording.value"
+            @keydown.enter.prevent="understand()"
+          />
+          <MicButton
+            v-if="rec.supported"
+            :recording="rec.recording.value"
+            label="سجّل طلبك"
+            :disabled="parsing"
+            @click="rec.recording.value ? rec.stop() : rec.start()"
+          />
+        </div>
+        <UiButton variant="soft" :loading="parsing" :disabled="!text.trim() || rec.recording.value" @click="understand()">
+          <template #icon><Sparkles class="h-4 w-4" /></template>
+          املا الفورم من كلامي
+        </UiButton>
+        <p v-if="rec.recording.value" class="flex items-center gap-2 text-small text-accent-700">
+          <span class="h-2 w-2 animate-pulse rounded-full bg-accent-500" />بنسمعك... ({{ formatSeconds(rec.seconds.value) }})
+        </p>
+        <p v-else-if="parsing" class="text-small text-sand-600">بنفهم طلبك...</p>
+        <p v-else-if="filled" class="notice notice-success py-2.5"><Check class="h-4 w-4" />ملينا الفورم من كلامك. راجعه تحت.</p>
+        <FormError :message="parseError || rec.error.value" />
+      </section>
+
+      <form class="card card-pad flex flex-col gap-5" @submit.prevent="submit">
+        <div class="segmented w-full">
+          <button v-for="p in purposes" :key="p.value" type="button" class="h-11 text-body" :aria-pressed="form.purpose === p.value" @click="form.purpose = p.value">
+            {{ p.label }}
+          </button>
+        </div>
+        <div class="field">
+          <label for="districts" class="field-label">المنطقة</label>
+          <input id="districts" v-model="districts" class="input" placeholder="التجمع الخامس، الرحاب" />
+          <span class="field-hint">افصل بفاصلة لو أكتر من منطقة.</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="field">
+            <label for="bmin" class="field-label">أقل ميزانية</label>
+            <input id="bmin" v-model="form.budget_min" class="input" type="number" inputmode="numeric" dir="ltr" placeholder="اختياري" />
+          </div>
+          <div class="field">
+            <label for="bmax" class="field-label">{{ form.purpose === 'rent' ? 'أقصى إيجار في الشهر' : 'أقصى سعر' }}</label>
+            <input id="bmax" v-model="form.budget_max" class="input" type="number" inputmode="numeric" dir="ltr" />
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">عدد الأوض</span>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="o in roomOptions"
+              :key="o.value"
+              type="button"
+              class="toggle-pill min-w-12 justify-center"
+              :aria-pressed="form.bedrooms_min === o.value"
+              @click="form.bedrooms_min = o.value"
+            >
+              {{ o.label }}
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="move" class="field-label">عايز تنقل قبل</label>
+          <input id="move" v-model="form.move_in_by" class="input" type="date" :min="todayIso" />
+          <span class="field-hint">اختياري.</span>
+        </div>
+
+        <section class="flex gap-3 rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-100">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 shadow-card"><ShieldCheck class="h-5 w-5" /></span>
+          <div class="flex flex-col gap-1 text-small text-sand-600">
+            <p class="font-display text-body font-bold text-sand-900">رسوم جدية {{ formatMoney(fee) }} ج.م</p>
+            <p>بتتخصم من العمولة لو قفلنا الصفقة.</p>
+            <p>لو مبعتناش ترشيحات خلال {{ formatNumber(slaHours) }} ساعة، فلوسك بترجعلك أوتوماتيك.</p>
+          </div>
+        </section>
+
+        <FormError :message="error" />
+        <UiButton type="submit" variant="accent" size="lg" block :loading="busy" :disabled="!canSubmit">
+          <template #icon><CreditCard class="h-5 w-5" /></template>
+          ادفع {{ formatMoney(fee) }} ج.م وابدأ
+        </UiButton>
+      </form>
+    </main>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, ErrorMessage, FormControl } from 'frappe-ui'
+import { Check, CircleCheck, CreditCard, Radar, ShieldCheck, Sparkles } from 'lucide-vue-next'
+import AppHeader from '@/components/ui/AppHeader.vue'
+import FormError from '@/components/ui/FormError.vue'
+import MicButton from '@/components/ui/MicButton.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { createRequest, formatMoney, requestInfo, openCheckout, waitForCheckout, type RequestForm } from '@/lib/dawarly'
 import { uploadMedia, type Purpose } from '@/lib/listing'
 import { formatSeconds, useRecorder } from '@/lib/recorder'
-import { parseQuery, type ParsedFilters } from '@/lib/search'
+import { formatNumber, parseQuery, type ParsedFilters } from '@/lib/search'
 
 const route = useRoute()
 const router = useRouter()
@@ -104,7 +136,7 @@ const purposes: { label: string; value: Purpose }[] = [
   { label: 'إيجار', value: 'rent' },
   { label: 'شراء', value: 'sale' },
 ]
-const roomOptions = [{ label: 'أي عدد', value: '' }, ...[1, 2, 3, 4, 5].map((n) => ({ label: `${n}+`, value: String(n) }))]
+const roomOptions = [{ label: 'أي عدد', value: '' }, ...[1, 2, 3, 4, 5].map((n) => ({ label: `${formatNumber(n)}+`, value: String(n) }))]
 const todayIso = new Date().toISOString().slice(0, 10)
 const MAX_VOICE_SECONDS = 60
 

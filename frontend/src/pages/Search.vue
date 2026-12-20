@@ -1,100 +1,174 @@
 <template>
-  <main class="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 p-4">
-    <header class="flex items-center justify-between">
-      <RouterLink to="/" class="text-sm text-ink-gray-5">→ الرئيسية</RouterLink>
-      <div class="flex rounded-lg bg-surface-gray-2 p-0.5 text-sm">
-        <button
-          v-for="v in views"
-          :key="v.value"
-          type="button"
-          class="rounded-md px-3 py-1"
-          :class="view === v.value ? 'bg-surface-white font-medium text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'"
-          @click="setView(v.value)"
-        >
-          {{ v.label }}
-        </button>
+  <div class="min-h-screen">
+    <!-- Sticky search bar: text/voice, filters, purpose, list or map. -->
+    <div class="sticky top-0 z-30 border-b border-sand-100 bg-sand-50/95 backdrop-blur-md" style="padding-top: env(safe-area-inset-top)">
+      <div class="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3">
+        <div class="flex items-start gap-2">
+          <SearchBox compact class="min-w-0 flex-1" placeholder="دوّر بالمنطقة أو اكتب طلبك" />
+          <button
+            type="button"
+            class="btn btn-outline relative h-12 w-12 shrink-0 px-0"
+            aria-label="الفلاتر"
+            @click="showFilters = true"
+          >
+            <SlidersHorizontal class="h-5 w-5" />
+            <span v-if="activeCount" class="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[11px] font-bold text-white">
+              {{ formatNumber(activeCount) }}
+            </span>
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="segmented">
+            <button
+              v-for="p in purposes"
+              :key="p.label"
+              type="button"
+              :aria-pressed="draft.purpose === p.value"
+              @click="draft.purpose = p.value; apply()"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <div class="segmented">
+            <button v-for="v in views" :key="v.value" type="button" :aria-pressed="view === v.value" :aria-label="v.label" @click="setView(v.value)">
+              <component :is="v.icon" class="h-4 w-4" /><span class="hidden sm:inline">{{ v.label }}</span>
+            </button>
+          </div>
+        </div>
       </div>
-    </header>
+    </div>
 
-    <SearchBox />
-
-    <section class="flex flex-col gap-3 rounded-lg border border-outline-gray-2 p-3">
-      <div class="grid grid-cols-3 gap-2">
-        <button
-          v-for="p in purposes"
-          :key="p.value"
-          type="button"
-          class="rounded-lg border p-2 text-center text-sm font-medium"
-          :class="draft.purpose === p.value ? 'border-outline-gray-5 bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-2 text-ink-gray-7'"
-          @click="draft.purpose = p.value; apply()"
-        >
-          {{ p.label }}
-        </button>
+    <main class="page-wide flex flex-col gap-4 pt-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex min-w-0 flex-col">
+          <p class="font-display text-lead font-bold text-sand-900">
+            <template v-if="loading && !results.length">بندوّر...</template>
+            <template v-else>{{ formatNumber(total) }} شقة</template>
+          </p>
+          <p v-if="summary" class="truncate text-small text-sand-500">{{ summary }}</p>
+        </div>
+        <label class="flex shrink-0 items-center gap-1.5 text-small text-sand-600">
+          <ArrowDownUp class="h-4 w-4" />
+          <select v-model="sort" class="h-9 rounded-lg border-sand-200 bg-white py-0 pe-8 ps-3 text-small focus:border-brand-500 focus:ring-brand-500/20" aria-label="رتّب" @change="changeSort">
+            <option value="newest">الأحدث</option>
+            <option value="cheapest">الأرخص</option>
+            <option value="nearest">الأقرب</option>
+          </select>
+        </label>
       </div>
-      <button type="button" class="text-start text-sm text-ink-gray-7 underline" @click="showFilters = !showFilters">
-        {{ showFilters ? 'اخفي الفلاتر' : `فلاتر${activeCount ? ` (${activeCount})` : ''}` }}
-      </button>
-      <form v-if="showFilters" class="grid grid-cols-2 gap-3" @submit.prevent="apply">
-        <FormControl v-model="draft.districts" class="col-span-2" label="المناطق (افصل بينهم بفاصلة)" placeholder="التجمع الخامس، الرحاب" />
-        <FormControl v-model="draft.price_min" type="number" label="أقل سعر" inputmode="numeric" />
-        <FormControl v-model="draft.price_max" type="number" label="أقصى سعر" inputmode="numeric" />
-        <FormControl v-model="draft.bedrooms_min" type="select" label="أوض النوم (على الأقل)" :options="roomOptions" />
-        <FormControl v-model="draft.area_min" type="number" label="أقل مساحة (متر)" inputmode="numeric" />
-        <FormControl v-model="draft.finishing" type="select" label="التشطيب" :options="finishingOptions" />
-        <FormControl v-model="draft.furnished" type="select" label="الفرش" :options="furnishedOptions" />
-        <div class="col-span-2 flex gap-2">
-          <Button type="submit" variant="solid" class="flex-1">طبّق</Button>
-          <Button type="button" variant="ghost" @click="reset">امسح الفلاتر</Button>
+      <FormError :message="error" />
+
+      <ResultsMap v-if="view === 'map'" :units="results" :purpose="filters.purpose" :bbox="bbox" @bbox="onBbox" />
+
+      <template v-else>
+        <div v-if="loading && !results.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Skeleton v-for="i in 6" :key="i" class="h-80" />
+        </div>
+        <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <li v-for="u in results" :key="u.name" class="animate-fade-up"><UnitCardItem :unit="u" :purpose="filters.purpose" /></li>
+        </ul>
+      </template>
+
+      <UiButton v-if="view === 'list' && page < pages" variant="outline" class="mx-auto w-full max-w-xs" :loading="loading" @click="more">حمّل أكتر</UiButton>
+
+      <!-- Nothing found: offer دوّرلي (PRD journey 2, step 4). -->
+      <section v-if="!loading && !error && !results.length" class="card overflow-hidden">
+        <EmptyState :icon="SearchX" title="ملقيناش شقة مناسبة" text="جرّب توسّع البحث أو تشيل فلتر، أو خلّي فريقنا يدوّرلك ويبعتلك ترشيحات.">
+          <UiButton variant="accent" size="lg" block @click="router.push({ name: 'DawarlyNew', query: { ...filters } })">
+            <template #icon><Radar class="h-5 w-5" /></template>
+            دوّرلي
+          </UiButton>
+          <UiButton v-if="activeCount" variant="ghost" block @click="reset">امسح الفلاتر</UiButton>
+        </EmptyState>
+      </section>
+    </main>
+
+    <!-- Filters -->
+    <BottomSheet :open="showFilters" title="الفلاتر" @close="showFilters = false">
+      <form id="filters" class="flex flex-col gap-6 pt-2" @submit.prevent="apply">
+        <div class="field">
+          <label class="field-label" for="f-districts">المناطق</label>
+          <input id="f-districts" v-model="draft.districts" class="input" placeholder="التجمع الخامس، الرحاب" />
+          <span class="field-hint">افصل بين المناطق بفاصلة.</span>
+        </div>
+        <div class="field">
+          <span class="field-label">السعر (جنيه)</span>
+          <div class="grid grid-cols-2 gap-3">
+            <input v-model="draft.price_min" class="input" type="number" inputmode="numeric" placeholder="من" aria-label="أقل سعر" dir="ltr" />
+            <input v-model="draft.price_max" class="input" type="number" inputmode="numeric" placeholder="لحد" aria-label="أقصى سعر" dir="ltr" />
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">أوض النوم (على الأقل)</span>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="o in roomOptions"
+              :key="o.value"
+              type="button"
+              class="toggle-pill min-w-12 justify-center"
+              :aria-pressed="(draft.bedrooms_min ?? '') === o.value"
+              @click="draft.bedrooms_min = o.value"
+            >
+              {{ o.label }}
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="f-area">أقل مساحة (متر)</label>
+          <input id="f-area" v-model="draft.area_min" class="input" type="number" inputmode="numeric" dir="ltr" placeholder="مثلًا 120" />
+        </div>
+        <div class="field">
+          <span class="field-label">التشطيب</span>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="o in finishingOptions"
+              :key="o.value"
+              type="button"
+              class="toggle-pill"
+              :aria-pressed="(draft.finishing ?? '') === o.value"
+              @click="draft.finishing = o.value"
+            >
+              {{ o.label }}
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">الفرش</span>
+          <div class="segmented w-full">
+            <button
+              v-for="o in furnishedOptions"
+              :key="o.value"
+              type="button"
+              :aria-pressed="(draft.furnished ?? '') === o.value"
+              @click="draft.furnished = o.value"
+            >
+              {{ o.label }}
+            </button>
+          </div>
         </div>
       </form>
-      <p v-if="summary" class="text-sm text-ink-gray-6">{{ summary }}</p>
-    </section>
-
-    <div class="flex items-center justify-between text-sm">
-      <span class="text-ink-gray-6">
-        <template v-if="loading && !results.length">بندوّر...</template>
-        <template v-else>{{ formatNumber(total) }} شقة</template>
-      </span>
-      <label class="flex items-center gap-2 text-ink-gray-7">
-        رتّب
-        <select v-model="sort" class="rounded border-outline-gray-2 py-1 text-sm" @change="changeSort">
-          <option value="newest">الأحدث</option>
-          <option value="cheapest">الأرخص</option>
-          <option value="nearest">الأقرب</option>
-        </select>
-      </label>
-    </div>
-    <ErrorMessage :message="error" />
-
-    <ResultsMap
-      v-if="view === 'map'"
-      :units="results"
-      :purpose="filters.purpose"
-      :bbox="bbox"
-      @bbox="onBbox"
-    />
-
-    <ul v-else class="flex flex-col gap-2">
-      <li v-for="u in results" :key="u.name"><UnitCardItem :unit="u" :purpose="filters.purpose" /></li>
-    </ul>
-
-    <Button v-if="view === 'list' && page < pages" variant="subtle" :loading="loading" @click="more">حمّل أكتر</Button>
-
-    <section v-if="!loading && !error && !results.length" class="flex flex-col gap-3 rounded-lg bg-surface-gray-1 p-4 text-center">
-      <p class="font-medium text-ink-gray-8">ملقيناش شقة مناسبة.</p>
-      <p class="text-sm text-ink-gray-6">جرّب توسّع البحث، أو خلّي فريقنا يدوّرلك.</p>
-      <Button variant="solid" @click="router.push({ name: 'DawarlyNew', query: { ...filters } })">دوّرلي</Button>
-    </section>
-  </main>
+      <template #footer>
+        <div class="flex gap-2">
+          <UiButton type="submit" form="filters" class="flex-1" @click="apply">اعرض النتايج</UiButton>
+          <UiButton variant="ghost" @click="reset">امسح</UiButton>
+        </div>
+      </template>
+    </BottomSheet>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQuery } from 'vue-router'
-import { Button, ErrorMessage, FormControl } from 'frappe-ui'
+import { ArrowDownUp, List, Map as MapIcon, Radar, SearchX, SlidersHorizontal } from 'lucide-vue-next'
 import ResultsMap from '@/components/ResultsMap.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import UnitCardItem from '@/components/UnitCardItem.vue'
+import BottomSheet from '@/components/ui/BottomSheet.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import FormError from '@/components/ui/FormError.vue'
+import Skeleton from '@/components/ui/Skeleton.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { ApiError } from '@/lib/api'
 import { OPTIONS } from '@/lib/listing'
 import { FILTER_KEYS, formatNumber, searchUnits, type Filters, type Sort, type UnitCard } from '@/lib/search'
@@ -104,15 +178,15 @@ const route = useRoute()
 const router = useRouter()
 
 const views = [
-  { value: 'list', label: 'قائمة' },
-  { value: 'map', label: 'خريطة' },
+  { value: 'list', label: 'قائمة', icon: List },
+  { value: 'map', label: 'خريطة', icon: MapIcon },
 ] as const
 const purposes = [
   { value: undefined, label: 'الكل' },
   { value: 'rent', label: 'إيجار' },
   { value: 'sale', label: 'بيع' },
 ] as const
-const roomOptions = [{ label: 'أي عدد', value: '' }, ...[1, 2, 3, 4, 5].map((n) => ({ label: `${n}+`, value: String(n) }))]
+const roomOptions = [{ label: 'أي عدد', value: '' }, ...[1, 2, 3, 4, 5].map((n) => ({ label: `${formatNumber(n)}+`, value: String(n) }))]
 const finishingOptions = [{ label: 'أي تشطيب', value: '' }, ...OPTIONS.finishing]
 const furnishedOptions = [
   { label: 'مش فارقة', value: '' },

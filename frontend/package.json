@@ -11,7 +11,7 @@
     "test": "vitest run",
     "build:native": "vue-tsc --noEmit && vite build --mode native",
     "native:sync": "node scripts/native-identity.mjs && cap sync",
-    "native:assets": "capacitor-assets generate --android --ios --iconBackgroundColor '#0f766e' --iconBackgroundColorDark '#0f766e' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#111827'"
+    "native:assets": "capacitor-assets generate --android --ios --iconBackgroundColor '#13614b' --iconBackgroundColorDark '#13614b' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#111827'"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
@@ -23,10 +23,12 @@
     "@capacitor/ios": "^9.2.0",
     "@capacitor/push-notifications": "^9.0.2",
     "@capacitor/splash-screen": "^9.0.2",
+    "@fontsource-variable/alexandria": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@sentry/vue": "^11.28.0",
     "frappe-ui": "^1.3.0",
     "leaflet": "^1.9.4",
+    "lucide-vue-next": "^1.0.0",
     "vue": "^3.5.48",
     "vue-router": "^4.6.5",
     "workbox-core": "^7.4.1",

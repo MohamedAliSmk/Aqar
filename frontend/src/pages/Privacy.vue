@@ -1,9 +1,10 @@
 <template>
-  <main class="mx-auto flex min-h-screen max-w-md flex-col gap-5 p-6 leading-relaxed text-ink-gray-8">
+  <AppHeader title="سياسة الخصوصية" />
+  <main class="page flex flex-col gap-5 pt-6 leading-relaxed text-sand-700">
     <header class="flex flex-col gap-2">
-      <RouterLink to="/" class="text-sm text-ink-gray-5">→ الرئيسية</RouterLink>
-      <h1 class="text-2xl font-bold text-ink-gray-9">سياسة الخصوصية</h1>
-      <p class="text-sm text-ink-gray-5">آخر تحديث: {{ UPDATED }}</p>
+      <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><ShieldCheck class="h-6 w-6" /></span>
+      <h1 class="font-display text-h1 text-sand-900">سياسة الخصوصية</h1>
+      <p class="text-small text-sand-500">آخر تحديث: {{ UPDATED }}</p>
     </header>
 
     <!-- DRAFT: written from what the app does today. A lawyer must review it
@@ -14,8 +15,8 @@
       وإزاي تمسحها.
     </p>
 
-    <section v-for="s in sections" :key="s.title" class="flex flex-col gap-2">
-      <h2 class="text-lg font-semibold text-ink-gray-9">{{ s.title }}</h2>
+    <section v-for="s in sections" :key="s.title" class="card card-pad flex flex-col gap-2">
+      <h2 class="section-title">{{ s.title }}</h2>
       <ul class="list-disc space-y-1 ps-5">
         <li v-for="item in s.items" :key="item">{{ item }}</li>
       </ul>
@@ -24,6 +25,8 @@
 </template>
 
 <script setup lang="ts">
+import { ShieldCheck } from 'lucide-vue-next'
+import AppHeader from '@/components/ui/AppHeader.vue'
 import { appName } from '@/lib/app'
 
 const UPDATED = '20 ديسمبر 2026'

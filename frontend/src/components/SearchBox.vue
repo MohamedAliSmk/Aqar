@@ -1,47 +1,65 @@
 <template>
-  <form class="flex flex-col gap-2" @submit.prevent="submitText">
-    <div class="flex items-center gap-2 rounded-xl border border-outline-gray-3 bg-surface-white p-2 shadow-sm">
+  <form class="flex flex-col gap-2" role="search" @submit.prevent="submitText">
+    <div
+      class="flex items-center gap-2 rounded-2xl bg-white ring-1 transition focus-within:ring-2 focus-within:ring-brand-500"
+      :class="[compact ? 'h-12 ps-3 pe-1.5 ring-sand-200' : 'h-16 ps-4 pe-2 shadow-float ring-sand-900/5', rec.recording.value ? 'ring-2 ring-accent-400' : '']"
+    >
+      <SearchIcon class="h-5 w-5 shrink-0 text-sand-400" />
       <input
         v-model="text"
         type="search"
-        class="min-w-0 flex-1 border-0 bg-transparent text-base focus:ring-0"
-        placeholder="عايز شقة 3 أوض في التجمع تحت 15 ألف"
+        class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-body text-sand-900 placeholder:text-sand-400 focus:ring-0"
+        :class="compact ? '' : 'text-lead'"
+        :placeholder="rec.recording.value ? 'بنسمعك...' : placeholder"
         :disabled="busy || rec.recording.value"
         enterkeyhint="search"
+        aria-label="دوّر على شقة"
       />
+      <span v-if="rec.recording.value" class="shrink-0 text-small font-semibold tabular-nums text-accent-600" dir="ltr">
+        {{ formatSeconds(rec.seconds.value) }}
+      </span>
+      <Spinner v-if="busy && !rec.recording.value" class="h-5 w-5 shrink-0 text-brand-700" />
       <button
-        v-if="rec.supported"
-        type="button"
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-        :class="rec.recording.value ? 'animate-pulse bg-surface-red-5 text-ink-white' : 'bg-surface-gray-2 text-ink-gray-8'"
-        :aria-label="rec.recording.value ? 'وقّف التسجيل' : 'دوّر بصوتك'"
+        v-if="text.trim() && !rec.recording.value && !busy"
+        type="submit"
+        class="btn btn-primary shrink-0 rounded-xl px-4"
+        :class="compact ? 'h-9 text-small' : 'h-12'"
+      >
+        دوّر
+      </button>
+      <MicButton
+        v-else-if="rec.supported"
+        :recording="rec.recording.value"
+        :label="'دوّر بصوتك'"
+        :tone="compact ? 'light' : 'solid'"
+        :size="compact ? 'sm' : 'md'"
         :disabled="busy"
         @click="toggleVoice"
-      >
-        <svg v-if="!rec.recording.value" viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-          <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z" />
-        </svg>
-        <span v-else class="h-3 w-3 rounded-sm bg-surface-white" />
-      </button>
-      <Button type="submit" variant="solid" :loading="busy && !rec.recording.value" :disabled="!text.trim() || rec.recording.value">
-        دوّر
-      </Button>
+      />
     </div>
-    <p v-if="rec.recording.value" class="text-sm text-ink-gray-6">
-      بنسمعك... قول اللي بتدور عليه ودوس تاني لما تخلص ({{ formatSeconds(rec.seconds.value) }})
+    <p v-if="rec.recording.value" class="flex items-center gap-2 px-1 text-small" :class="light ? 'text-white/90' : 'text-sand-600'">
+      <span class="h-2 w-2 animate-pulse rounded-full bg-accent-500" />
+      قول اللي بتدور عليه ودوس تاني لما تخلص
     </p>
-    <p v-else-if="busy" class="text-sm text-ink-gray-6">بنفهم طلبك...</p>
-    <ErrorMessage :message="error || rec.error.value" />
+    <p v-else-if="busy" class="px-1 text-small" :class="light ? 'text-white/90' : 'text-sand-600'">بنفهم طلبك...</p>
+    <FormError :message="error || rec.error.value" />
   </form>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, ErrorMessage } from 'frappe-ui'
+import { Search as SearchIcon } from 'lucide-vue-next'
+import FormError from '@/components/ui/FormError.vue'
+import MicButton from '@/components/ui/MicButton.vue'
+import Spinner from '@/components/ui/Spinner.vue'
 import { formatSeconds, useRecorder } from '@/lib/recorder'
 import { filtersToQuery, parseQuery } from '@/lib/search'
 import { session } from '@/lib/session'
+
+withDefaults(defineProps<{ compact?: boolean; light?: boolean; placeholder?: string }>(), {
+  placeholder: 'عايز شقة 3 أوض في التجمع تحت 15 ألف',
+})
 
 const router = useRouter()
 const rec = useRecorder()

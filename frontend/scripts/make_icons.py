@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-COLOR = (15, 118, 110)  # #0f766e, matches aqar.pwa.DEFAULT_THEME
+COLOR = (19, 97, 75)  # #13614b, matches aqar.pwa.DEFAULT_THEME
 WHITE = (255, 255, 255)
 OUT = Path(__file__).resolve().parent.parent / "public" / "icons"
 RESOURCES = Path(__file__).resolve().parent.parent / "resources"

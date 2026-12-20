@@ -1,93 +1,94 @@
 <template>
-  <main class="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
-    <header class="flex flex-col gap-2">
-      <RouterLink to="/" class="text-sm text-ink-gray-5">→ الرئيسية</RouterLink>
-      <h1 class="text-2xl font-bold text-ink-gray-9">إعلاناتي</h1>
-    </header>
+  <div class="min-h-screen">
+    <AppHeader title="إعلاناتي" back="/account">
+      <template #actions>
+        <UiButton size="sm" to="/sell"><Plus class="h-4 w-4" />إعلان جديد</UiButton>
+      </template>
+    </AppHeader>
+    <main class="page flex flex-col gap-4 pt-4">
+      <p v-if="route.query.published" class="notice notice-success animate-fade-up">
+        <PartyPopper class="mt-0.5 h-5 w-5 shrink-0" />
+        <span><b>إعلانك اتنشر!</b> هيفضل ظاهر 30 يوم.</span>
+      </p>
+      <p v-if="route.query.review" class="notice notice-warn animate-fade-up">
+        <Hourglass class="mt-0.5 h-5 w-5 shrink-0" />
+        <span>إعلانك وصلنا. شكله شبه شقة منشورة قبل كده، ففريقنا هيراجعه الأول وبعدين يظهر.</span>
+      </p>
 
-    <p v-if="route.query.published" class="rounded-lg bg-surface-green-2 p-3 text-ink-green-7">
-      إعلانك اتنشر! هيفضل ظاهر 30 يوم.
-    </p>
-    <p v-if="route.query.review" class="rounded-lg bg-surface-amber-1 p-3 text-ink-gray-8">
-      إعلانك وصلنا. شكله شبه شقة منشورة قبل كده، ففريقنا هيراجعه الأول وبعدين يظهر.
-    </p>
+      <template v-if="loading"><Skeleton v-for="i in 3" :key="i" class="h-36" /></template>
+      <FormError :message="error" />
+      <EmptyState v-if="!loading && !error && !rows.length" :icon="Megaphone" title="لسه معندكش إعلانات" text="اعرض شقتك في أقل من دقيقة بصوتك أو بالكتابة.">
+        <UiButton to="/sell">اعرض شقتك</UiButton>
+      </EmptyState>
 
-    <Button variant="solid" size="lg" @click="router.push('/sell')">اعرض شقة جديدة</Button>
-
-    <p v-if="loading" class="text-ink-gray-5">بنحمّل...</p>
-    <ErrorMessage :message="error" />
-    <p v-if="!loading && !error && !rows.length" class="text-ink-gray-5">لسه معندكش إعلانات.</p>
-
-    <ul class="flex flex-col gap-3">
-      <li v-for="r in rows" :key="r.name" class="flex gap-3 rounded-lg border border-outline-gray-2 p-3">
-        <img v-if="r.cover" :src="mediaUrl(r.cover)" class="h-20 w-20 rounded object-cover" alt="" />
-        <div v-else class="h-20 w-20 rounded bg-surface-gray-2" />
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <p class="truncate font-medium text-ink-gray-9">{{ r.title || 'مسودة' }}</p>
-          <p class="text-sm text-ink-gray-6">
-            <template v-if="r.price_egp">{{ formatPrice(r.price_egp) }} ج.م{{ r.payment === 'monthly' ? ' / شهر' : '' }}</template>
-            <template v-if="r.district"> · {{ r.district }}</template>
-          </p>
-          <div class="flex items-center gap-2 text-sm">
-            <span class="rounded px-1.5" :class="STATUS[r.status].cls">{{ STATUS[r.status].label }}</span>
-            <RouterLink
-              v-if="r.status === 'draft'"
-              :to="{ name: 'ReviewListing', params: { listing: r.name } }"
-              class="text-ink-gray-7 underline"
-            >
-              كمّل
-            </RouterLink>
-            <RouterLink
-              v-if="r.status === 'active' && r.unit"
-              :to="{ name: 'Unit', params: { name: r.unit } }"
-              class="text-ink-gray-7 underline"
-            >
-              شوفه
-            </RouterLink>
-            <span v-if="r.status === 'active' && r.expires_on" class="text-xs text-ink-gray-5">
-              لحد {{ r.expires_on }}
-            </span>
+      <ul class="flex flex-col gap-3">
+        <li v-for="r in rows" :key="r.name" class="card flex flex-col gap-3 p-3">
+          <div class="flex gap-3">
+            <CoverImage :src="r.cover" class="h-24 w-24 shrink-0 rounded-xl" />
+            <div class="flex min-w-0 flex-1 flex-col gap-1">
+              <div class="flex items-start justify-between gap-2">
+                <p class="truncate font-semibold text-sand-900">{{ r.title || 'مسودة' }}</p>
+                <span class="chip shrink-0" :class="STATUS[r.status].cls">{{ STATUS[r.status].label }}</span>
+              </div>
+              <p v-if="r.price_egp" class="font-display font-bold text-sand-900">
+                {{ formatPrice(r.price_egp) }} ج.م<span v-if="r.payment === 'monthly'" class="text-small font-normal text-sand-500"> / شهر</span>
+              </p>
+              <p v-if="r.district" class="flex items-center gap-1 text-cap text-sand-500"><MapPin class="h-3.5 w-3.5" />{{ r.district }}</p>
+              <p v-if="r.status === 'active' && r.expires_on" class="flex items-center gap-1 text-cap text-sand-500">
+                <CalendarClock class="h-3.5 w-3.5" />ظاهر لحد {{ r.expires_on }}
+              </p>
+            </div>
           </div>
-          <div v-if="actionsFor(r).length" class="flex flex-wrap gap-2 pt-1">
-            <Button
+          <div class="flex flex-wrap gap-2 border-t border-sand-100 pt-3">
+            <UiButton v-if="r.status === 'draft'" size="sm" variant="soft" :to="{ name: 'ReviewListing', params: { listing: r.name } }">
+              <PenLine class="h-4 w-4" />كمّل الإعلان
+            </UiButton>
+            <UiButton v-if="r.status === 'active' && r.unit" size="sm" variant="outline" :to="{ name: 'Unit', params: { name: r.unit } }">
+              <Eye class="h-4 w-4" />شوفه
+            </UiButton>
+            <UiButton
               v-for="a in actionsFor(r)"
               :key="a.action"
               size="sm"
-              :variant="a.action === 'renew' ? 'solid' : 'subtle'"
+              :variant="a.action === 'renew' ? 'primary' : a.action === 'stop' ? 'ghost' : 'outline'"
               :loading="busy === r.name + a.action"
               @click="act(r, a.action)"
             >
               {{ a.label }}
-            </Button>
+            </UiButton>
           </div>
-          <ErrorMessage v-if="rowError[r.name]" :message="rowError[r.name]" />
-        </div>
-      </li>
-    </ul>
-  </main>
+          <FormError v-if="rowError[r.name]" :message="rowError[r.name]" />
+        </li>
+      </ul>
+    </main>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { Button, ErrorMessage } from 'frappe-ui'
+import { useRoute } from 'vue-router'
+import { CalendarClock, Eye, Hourglass, MapPin, Megaphone, PartyPopper, PenLine, Plus } from 'lucide-vue-next'
+import AppHeader from '@/components/ui/AppHeader.vue'
+import CoverImage from '@/components/ui/CoverImage.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import FormError from '@/components/ui/FormError.vue'
+import Skeleton from '@/components/ui/Skeleton.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { ApiError } from '@/lib/api'
 import { myListings, type MyListing } from '@/lib/listing'
-import { mediaUrl } from '@/lib/native'
 import { updateListingStatus } from '@/lib/search'
 
 const route = useRoute()
-const router = useRouter()
 const rows = ref<MyListing[]>([])
 const loading = ref(true)
 const error = ref('')
 
 const STATUS: Record<MyListing['status'], { label: string; cls: string }> = {
-  draft: { label: 'مسودة', cls: 'bg-surface-gray-2 text-ink-gray-6' },
-  review: { label: 'قيد المراجعة', cls: 'bg-surface-amber-2 text-ink-amber-3' },
-  active: { label: 'منشور', cls: 'bg-surface-green-2 text-ink-green-7' },
-  expired: { label: 'منتهي', cls: 'bg-surface-gray-2 text-ink-gray-6' },
-  removed: { label: 'متشال', cls: 'bg-surface-red-2 text-ink-red-4' },
+  draft: { label: 'مسودة', cls: 'chip-neutral' },
+  review: { label: 'قيد المراجعة', cls: 'chip-amber' },
+  active: { label: 'منشور', cls: 'chip-brand' },
+  expired: { label: 'منتهي', cls: 'chip-neutral' },
+  removed: { label: 'متشال', cls: 'chip-red' },
 }
 
 const formatPrice = (n: number) => new Intl.NumberFormat('ar-EG').format(n)

@@ -14,7 +14,7 @@ from werkzeug.wrappers import Response
 
 # The display name until App Settings > App Name is set. Placeholder, not a decision.
 PLACEHOLDER_NAME = "عقار"
-DEFAULT_THEME = "#0f766e"
+DEFAULT_THEME = "#13614b"
 DEFAULT_BACKGROUND = "#ffffff"
 ICON_BASE = "/assets/aqar/frontend/icons"
 

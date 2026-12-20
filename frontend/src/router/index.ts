@@ -6,9 +6,11 @@ import { isNativeBuild } from '@/lib/native'
 // The store apps serve the bundle from the device at '/'.
 const router = createRouter({
   history: createWebHistory(isNativeBuild ? '/' : '/m'),
+  // Back keeps the old scroll position; a new page starts at the top.
+  scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path ? undefined : { top: 0 }),
   routes: [
-    { path: '/', name: 'Home', component: () => import('@/pages/Home.vue') },
-    { path: '/search', name: 'Search', component: () => import('@/pages/Search.vue') },
+    { path: '/', name: 'Home', component: () => import('@/pages/Home.vue'), meta: { nav: true } },
+    { path: '/search', name: 'Search', component: () => import('@/pages/Search.vue'), meta: { nav: true } },
     {
       path: '/unit/:name',
       name: 'Unit',
@@ -19,7 +21,7 @@ const router = createRouter({
       path: '/favorites',
       name: 'Favorites',
       component: () => import('@/pages/Favorites.vue'),
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, nav: true },
     },
     { path: '/privacy', name: 'Privacy', component: () => import('@/pages/Privacy.vue') },
     { path: '/login', name: 'Login', component: () => import('@/pages/Login.vue') },
@@ -27,7 +29,7 @@ const router = createRouter({
       path: '/account',
       name: 'Account',
       component: () => import('@/pages/Account.vue'),
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, nav: true },
     },
     {
       path: '/sell',
@@ -46,13 +48,13 @@ const router = createRouter({
       path: '/my-listings',
       name: 'MyListings',
       component: () => import('@/pages/MyListings.vue'),
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, nav: true },
     },
     {
       path: '/requests',
       name: 'MyRequests',
       component: () => import('@/pages/MyRequests.vue'),
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, nav: true },
     },
     {
       path: '/requests/new',

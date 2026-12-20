@@ -72,14 +72,14 @@ export interface RequestForm {
 export const OPEN_STATUSES: RequestStatus[] = ['paid', 'searching', 'shortlisted', 'viewing']
 
 export const STATUS_CLASS: Record<RequestStatus, string> = {
-  new: 'bg-surface-amber-1 text-ink-gray-8',
-  paid: 'bg-surface-blue-1 text-ink-blue-7',
-  searching: 'bg-surface-blue-1 text-ink-blue-7',
-  shortlisted: 'bg-surface-green-2 text-ink-green-7',
-  viewing: 'bg-surface-green-2 text-ink-green-7',
-  closed_won: 'bg-surface-green-2 text-ink-green-7',
-  closed_lost: 'bg-surface-gray-2 text-ink-gray-6',
-  refunded: 'bg-surface-gray-2 text-ink-gray-6',
+  new: 'chip-amber',
+  paid: 'chip-blue',
+  searching: 'chip-blue',
+  shortlisted: 'chip-brand',
+  viewing: 'chip-brand',
+  closed_won: 'chip-brand',
+  closed_lost: 'chip-neutral',
+  refunded: 'chip-neutral',
 }
 
 export function requestInfo() {

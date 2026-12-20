@@ -39,6 +39,7 @@
   "column_break_ai",
   "parse_status",
   "parse_error",
+  "ai_cost_egp",
   "follow_up_questions"
  ],
  "fields": [
@@ -258,11 +259,19 @@
    "fieldtype": "JSON",
    "label": "Follow-up Questions",
    "read_only": 1
+  },
+  {
+   "fieldname": "ai_cost_egp",
+   "fieldtype": "Float",
+   "precision": "4",
+   "read_only": 1,
+   "description": "Sum of AI Usage Log rows for this listing.",
+   "label": "AI Cost (EGP)"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 12:00:00.000000",
+ "modified": "2026-12-20 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "Listing",

@@ -11,6 +11,7 @@ import requests
 from frappe.utils.password import get_decrypted_password
 
 from aqar import settings
+from aqar.ai import usage
 
 URL = "https://api.openai.com/v1/embeddings"
 TIMEOUT = 30
@@ -36,4 +37,10 @@ def embed(text: str) -> list[float]:
 		timeout=TIMEOUT,
 	)
 	resp.raise_for_status()
-	return [float(x) for x in resp.json()["data"][0]["embedding"]]
+	body = resp.json()
+	usage.record(
+		"openai",
+		body.get("model") or settings.get("embedding_model"),
+		input_tokens=(body.get("usage") or {}).get("prompt_tokens") or 0,
+	)
+	return [float(x) for x in body["data"][0]["embedding"]]

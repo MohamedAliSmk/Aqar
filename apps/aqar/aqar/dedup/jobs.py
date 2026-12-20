@@ -11,6 +11,7 @@ is stored on the Listing, so the app can poll listing.dedup_status instead.
 import frappe
 
 from aqar.ai import embeddings
+from aqar.ai import usage as ai_usage
 from aqar.dedup import engine, phash
 from aqar.media import storage
 
@@ -53,7 +54,8 @@ def hash_images(listing: str):
 def embed_description(doc, data: dict):
 	text = "\n".join(filter(None, [data.get("title"), data.get("description")]))
 	try:
-		vector = embeddings.embed(text)
+		with ai_usage.context("dedup_embedding", "Listing", doc.name):
+			vector = embeddings.embed(text)
 	except Exception:  # noqa: BLE001 -- the description signal is optional; score without it
 		frappe.log_error(title=f"Listing embedding failed: {doc.name}", reference_doctype="Listing")
 		vector = None

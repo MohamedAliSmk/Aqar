@@ -83,4 +83,13 @@ router.beforeEach(async (to) => {
   if (to.name === 'Login' && user) return { name: 'Account' }
 })
 
+// After a deploy, a tab opened on the old version asks for page chunks that no
+// longer exist. Load the page fresh instead of showing a dead screen.
+router.onError((error, to) => {
+  const msg = String((error as Error)?.message ?? error)
+  if (/dynamically imported module|Importing a module script failed|Failed to fetch/.test(msg)) {
+    window.location.assign(router.resolve(to).href)
+  }
+})
+
 export default router

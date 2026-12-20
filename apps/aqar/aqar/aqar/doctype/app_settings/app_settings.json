@@ -67,7 +67,17 @@
   "r2_public_base_url",
   "column_break_r2",
   "r2_access_key_id",
-  "r2_secret_access_key"
+  "r2_secret_access_key",
+  "identity_section",
+  "app_name",
+  "app_short_name",
+  "column_break_identity",
+  "theme_color",
+  "background_color",
+  "ai_cost_section",
+  "usd_to_egp",
+  "ai_cost_alert_egp",
+  "ai_prices"
  ],
  "fields": [
   {
@@ -427,12 +437,68 @@
    "fieldname": "r2_secret_access_key",
    "fieldtype": "Password",
    "label": "R2 Secret Access Key"
+  },
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "description": "Name and colours for the installable app. The app name and domain are still an open PRD question, so they live here and not in code.",
+   "label": "App identity (PWA)"
+  },
+  {
+   "fieldname": "app_name",
+   "fieldtype": "Data",
+   "description": "Full name on the install screen and splash. Empty: عقار (placeholder).",
+   "label": "App Name"
+  },
+  {
+   "fieldname": "app_short_name",
+   "fieldtype": "Data",
+   "description": "Under the home-screen icon, ~12 characters. Empty: App Name.",
+   "label": "Short Name"
+  },
+  {
+   "fieldname": "column_break_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "theme_color",
+   "fieldtype": "Color",
+   "label": "Theme Colour"
+  },
+  {
+   "fieldname": "background_color",
+   "fieldtype": "Color",
+   "label": "Splash Background"
+  },
+  {
+   "fieldname": "ai_cost_section",
+   "fieldtype": "Section Break",
+   "label": "AI cost monitoring"
+  },
+  {
+   "fieldname": "usd_to_egp",
+   "fieldtype": "Float",
+   "description": "Used to show AI cost in EGP. Update it when the rate moves.",
+   "label": "USD → EGP Rate"
+  },
+  {
+   "fieldname": "ai_cost_alert_egp",
+   "fieldtype": "Float",
+   "description": "Daily check on yesterday's listings. PRD target: under 1 EGP.",
+   "label": "Alert if AI Cost per Listing > (EGP)"
+  },
+  {
+   "fieldname": "ai_prices",
+   "fieldtype": "Table",
+   "options": "AI Model Price",
+   "description": "USD per 1M tokens. Models not listed here use the built-in prices in aqar/ai/pricing.py.",
+   "label": "AI Prices"
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-20 13:00:00.000000",
+ "modified": "2026-12-20 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "App Settings",

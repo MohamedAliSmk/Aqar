@@ -1,0 +1,11 @@
+# Build context for docker/prod/Containerfile (repo root).
+.git
+**/node_modules
+**/__pycache__
+**/*.pyc
+apps/aqar/aqar/public/frontend
+apps/aqar/aqar/www/m.html
+docker/prod/.env
+**/.env
+sites
+logs

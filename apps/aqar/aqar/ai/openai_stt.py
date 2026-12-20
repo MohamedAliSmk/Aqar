@@ -9,6 +9,7 @@ import requests
 from frappe.utils.password import get_decrypted_password
 
 from aqar import settings
+from aqar.ai import usage
 
 URL = "https://api.openai.com/v1/audio/transcriptions"
 TIMEOUT = 120
@@ -37,4 +38,25 @@ def transcribe(audio: bytes, filename: str, content_type: str) -> str:
 		timeout=TIMEOUT,
 	)
 	resp.raise_for_status()
-	return (resp.json().get("text") or "").strip()
+	body = resp.json()
+	record_usage(settings.get("stt_model"), body.get("usage") or {})
+	return (body.get("text") or "").strip()
+
+
+def record_usage(model: str, u: dict):
+	"""gpt-4o-transcribe reports tokens; whisper-1 reports seconds (no token price)."""
+	if u.get("type") == "duration":
+		usage.record("openai", model, audio_seconds=u.get("seconds") or 0)
+		return
+	details = u.get("input_token_details") or {}
+	audio = details.get("audio_tokens")
+	text = details.get("text_tokens")
+	if audio is None:  # no breakdown: count all input as audio
+		audio, text = u.get("input_tokens") or 0, 0
+	usage.record(
+		"openai",
+		model,
+		input_tokens=text or 0,
+		audio_tokens=audio or 0,
+		output_tokens=u.get("output_tokens") or 0,
+	)

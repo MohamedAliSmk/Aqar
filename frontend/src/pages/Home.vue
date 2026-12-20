@@ -10,7 +10,7 @@
     </nav>
 
     <header class="flex flex-col gap-2">
-      <h1 class="text-3xl font-bold text-ink-gray-9">عقار</h1>
+      <h1 class="text-3xl font-bold text-ink-gray-9">{{ appName }}</h1>
       <p class="text-base text-ink-gray-6">قول أو اكتب إنت عايز إيه، وكل شقة هتظهرلك مرة واحدة بس.</p>
     </header>
 
@@ -46,6 +46,7 @@ import { useRouter } from 'vue-router'
 import { Button } from 'frappe-ui'
 import SearchBox from '@/components/SearchBox.vue'
 import { session } from '@/lib/session'
+import { appName } from '@/lib/app'
 
 const router = useRouter()
 </script>

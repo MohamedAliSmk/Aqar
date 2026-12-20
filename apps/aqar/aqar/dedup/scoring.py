@@ -46,8 +46,7 @@ def phash_to_unsigned(value: PHash) -> int:
 		raise TypeError("pHash cannot be a bool")
 	if isinstance(value, str):
 		text = value.strip().lower()
-		if text.startswith("0x"):
-			text = text[2:]
+		text = text.removeprefix("0x")
 		if not text or len(text) > 16:
 			raise ValueError(f"pHash hex must be 1-16 hex digits, got {value!r}")
 		return int(text, 16)
@@ -109,6 +108,9 @@ class DedupConfig:
 		)
 
 
+DEFAULT_CONFIG = DedupConfig()
+
+
 @dataclass
 class ListingFeatures:
 	"""What we know about the new listing."""
@@ -155,9 +157,10 @@ def image_signal(
 	new_phashes: Sequence[PHash],
 	unit_phashes: Sequence[PHash],
 	generic_phashes: Iterable[PHash] = (),
-	config: DedupConfig = DedupConfig(),
+	config: DedupConfig | None = None,
 ) -> dict:
 	"""Share of the new (non-generic) images with a near match in the unit."""
+	config = config or DEFAULT_CONFIG
 	generic = [phash_to_unsigned(h) for h in generic_phashes]
 
 	def is_generic(h: int) -> bool:
@@ -170,9 +173,7 @@ def image_signal(
 	if not new or not unit:
 		return {"points": 0.0, "matched": 0, "compared": len(new), "generic_ignored": ignored}
 
-	matched = sum(
-		1 for h in new if any((h ^ u).bit_count() <= config.hamming_threshold for u in unit)
-	)
+	matched = sum(1 for h in new if any((h ^ u).bit_count() <= config.hamming_threshold for u in unit))
 	ratio = matched / len(new)
 	return {
 		"points": ratio * config.weight_images,
@@ -192,10 +193,9 @@ def haversine_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 	return 2 * r * math.asin(math.sqrt(a))
 
 
-def distance_signal(
-	listing: ListingFeatures, unit: UnitFeatures, config: DedupConfig = DedupConfig()
-) -> dict:
+def distance_signal(listing: ListingFeatures, unit: UnitFeatures, config: DedupConfig | None = None) -> dict:
 	"""Full points under 30 m, linear down to 0 at 300 m. Unknown location => 0."""
+	config = config or DEFAULT_CONFIG
 	if None in (listing.lat, listing.lng, unit.lat, unit.lng):
 		return {"points": 0.0, "distance_m": None}
 	d = haversine_m(listing.lat, listing.lng, unit.lat, unit.lng)
@@ -215,9 +215,10 @@ def area_within(a: float | None, b: float | None, tolerance: float) -> bool:
 
 
 def floor_area_signal(
-	listing: ListingFeatures, unit: UnitFeatures, config: DedupConfig = DedupConfig()
+	listing: ListingFeatures, unit: UnitFeatures, config: DedupConfig | None = None
 ) -> dict:
 	"""Same floor and area within 5%. Unknown floor gives half; a different floor gives 0."""
+	config = config or DEFAULT_CONFIG
 	area_ok = area_within(listing.area_sqm, unit.area_sqm, config.floor_area_tolerance)
 	if listing.floor is None or unit.floor is None:
 		floor_state = "unknown"
@@ -247,16 +248,13 @@ def cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
 
 
 def description_signal(
-	listing: ListingFeatures, unit: UnitFeatures, config: DedupConfig = DedupConfig()
+	listing: ListingFeatures, unit: UnitFeatures, config: DedupConfig | None = None
 ) -> dict:
 	"""Best cosine similarity against the unit's listings, x15. Negative clamps to 0."""
+	config = config or DEFAULT_CONFIG
 	if not listing.description_embedding or not unit.description_embeddings:
 		return {"points": 0.0, "cosine": None}
-	best = max(
-		cosine_similarity(listing.description_embedding, e)
-		for e in unit.description_embeddings
-		if e
-	)
+	best = max(cosine_similarity(listing.description_embedding, e) for e in unit.description_embeddings if e)
 	clamped = min(max(best, 0.0), 1.0)
 	return {"points": clamped * config.weight_description, "cosine": round(best, 4)}
 
@@ -270,18 +268,15 @@ def normalize_phone(phone: str | None) -> str:
 	digits = "".join(ch for ch in str(phone or "") if ch.isdigit())
 	for prefix in ("0020", "20", "0"):
 		if digits.startswith(prefix) and len(digits) - len(prefix) == 10:
-			return digits[len(prefix):]
+			return digits[len(prefix) :]
 	return digits
 
 
-def identity_signal(
-	listing: ListingFeatures, unit: UnitFeatures, config: DedupConfig = DedupConfig()
-) -> dict:
+def identity_signal(listing: ListingFeatures, unit: UnitFeatures, config: DedupConfig | None = None) -> dict:
 	"""10 if the same advertiser phone, or the same compound + building number."""
+	config = config or DEFAULT_CONFIG
 	phone = normalize_phone(listing.advertiser_phone)
-	same_advertiser = bool(phone) and phone in {
-		normalize_phone(p) for p in unit.advertiser_phones
-	}
+	same_advertiser = bool(phone) and phone in {normalize_phone(p) for p in unit.advertiser_phones}
 	same_building = bool(
 		_norm(listing.compound)
 		and _norm(listing.building_no)
@@ -297,7 +292,8 @@ def identity_signal(
 # ---------------------------------------------------------------------------
 
 
-def decide(score: float, config: DedupConfig = DedupConfig()) -> str:
+def decide(score: float, config: DedupConfig | None = None) -> str:
+	config = config or DEFAULT_CONFIG
 	if score >= config.auto_attach_threshold:
 		return ATTACH_TO_UNIT
 	if score >= config.review_threshold:
@@ -309,7 +305,7 @@ def score_candidate(
 	listing: ListingFeatures,
 	unit: UnitFeatures,
 	generic_phashes: Iterable[PHash] = (),
-	config: DedupConfig = DedupConfig(),
+	config: DedupConfig | None = None,
 ) -> ScoreResult:
 	"""Score a new listing against one candidate unit and pick a decision.
 
@@ -320,6 +316,7 @@ def score_candidate(
 	  signal is 0, and the decision is capped at manual review.
 	- Generic (developer render) images are ignored in the image signal.
 	"""
+	config = config or DEFAULT_CONFIG
 	generic_phashes = list(generic_phashes)
 	signals = {
 		"images": image_signal(listing.phashes, unit.phashes, generic_phashes, config),
@@ -345,20 +342,17 @@ def score_candidate(
 	return ScoreResult(score=score, decision=decision, signals=signals)
 
 
-def find_generic_phashes(
-	images: Iterable[tuple[str, PHash]], config: DedupConfig = DedupConfig()
-) -> set[int]:
+def find_generic_phashes(images: Iterable[tuple[str, PHash]], config: DedupConfig | None = None) -> set[int]:
 	"""Return the (unsigned) pHashes that near-match images in more than 5 units.
 
 	``images`` is (unit_id, phash) pairs. O(n^2), meant for small batches and
 	tests; in production run the same check in SQL with BIT_COUNT.
 	"""
+	config = config or DEFAULT_CONFIG
 	pairs = [(unit_id, phash_to_unsigned(h)) for unit_id, h in images]
 	generic: set[int] = set()
 	for _, h in pairs:
-		units = {
-			uid for uid, other in pairs if (h ^ other).bit_count() <= config.hamming_threshold
-		}
+		units = {uid for uid, other in pairs if (h ^ other).bit_count() <= config.hamming_threshold}
 		if len(units) >= config.generic_min_units:
 			generic.add(h)
 	return generic

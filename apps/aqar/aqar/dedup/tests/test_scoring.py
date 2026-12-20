@@ -158,9 +158,7 @@ class TestDistance(unittest.TestCase):
 		self.assertEqual(pts(5000), 0)
 
 	def test_unknown_location(self):
-		self.assertEqual(
-			distance_signal(ListingFeatures(), UnitFeatures(lat=LAT, lng=LNG))["points"], 0
-		)
+		self.assertEqual(distance_signal(ListingFeatures(), UnitFeatures(lat=LAT, lng=LNG))["points"], 0)
 
 	def test_zero_coordinates_are_valid(self):
 		s = distance_signal(ListingFeatures(lat=0.0, lng=0.0), UnitFeatures(lat=0.0, lng=0.0))
@@ -169,33 +167,23 @@ class TestDistance(unittest.TestCase):
 
 class TestFloorArea(unittest.TestCase):
 	def test_same_floor_same_area(self):
-		s = floor_area_signal(
-			ListingFeatures(floor=3, area_sqm=150), UnitFeatures(floor=3, area_sqm=155)
-		)
+		s = floor_area_signal(ListingFeatures(floor=3, area_sqm=150), UnitFeatures(floor=3, area_sqm=155))
 		self.assertEqual(s["points"], 15)
 
 	def test_area_outside_tolerance(self):
-		s = floor_area_signal(
-			ListingFeatures(floor=3, area_sqm=150), UnitFeatures(floor=3, area_sqm=170)
-		)
+		s = floor_area_signal(ListingFeatures(floor=3, area_sqm=150), UnitFeatures(floor=3, area_sqm=170))
 		self.assertEqual(s["points"], 0)
 
 	def test_unknown_floor_half(self):
-		s = floor_area_signal(
-			ListingFeatures(floor=None, area_sqm=150), UnitFeatures(floor=3, area_sqm=150)
-		)
+		s = floor_area_signal(ListingFeatures(floor=None, area_sqm=150), UnitFeatures(floor=3, area_sqm=150))
 		self.assertEqual(s["points"], 7.5)
 
 	def test_ground_floor_zero_is_known(self):
-		s = floor_area_signal(
-			ListingFeatures(floor=0, area_sqm=150), UnitFeatures(floor=0, area_sqm=150)
-		)
+		s = floor_area_signal(ListingFeatures(floor=0, area_sqm=150), UnitFeatures(floor=0, area_sqm=150))
 		self.assertEqual(s["points"], 15)
 
 	def test_different_floor_zero(self):
-		s = floor_area_signal(
-			ListingFeatures(floor=2, area_sqm=150), UnitFeatures(floor=5, area_sqm=150)
-		)
+		s = floor_area_signal(ListingFeatures(floor=2, area_sqm=150), UnitFeatures(floor=5, area_sqm=150))
 		self.assertEqual(s["points"], 0)
 		self.assertEqual(s["floor"], "different")
 
@@ -266,28 +254,28 @@ class TestIdentity(unittest.TestCase):
 
 
 def full_match(**overrides):
-	listing = dict(
-		phashes=[HIGH, LOW],
-		lat=LAT,
-		lng=LNG,
-		floor=4,
-		area_sqm=150,
-		description_embedding=[1, 0, 0],
-		advertiser_phone="01001234567",
-		compound="Mivida",
-		building_no="12",
-	)
-	unit = dict(
-		phashes=[phash_to_signed(flip(HIGH, 2)), LOW],
-		lat=metres_north(10),
-		lng=LNG,
-		floor=4,
-		area_sqm=152,
-		description_embeddings=[[1, 0, 0]],
-		advertiser_phones=["01119998888"],
-		compound="Mivida",
-		building_no="12",
-	)
+	listing = {
+		"phashes": [HIGH, LOW],
+		"lat": LAT,
+		"lng": LNG,
+		"floor": 4,
+		"area_sqm": 150,
+		"description_embedding": [1, 0, 0],
+		"advertiser_phone": "01001234567",
+		"compound": "Mivida",
+		"building_no": "12",
+	}
+	unit = {
+		"phashes": [phash_to_signed(flip(HIGH, 2)), LOW],
+		"lat": metres_north(10),
+		"lng": LNG,
+		"floor": 4,
+		"area_sqm": 152,
+		"description_embeddings": [[1, 0, 0]],
+		"advertiser_phones": ["01119998888"],
+		"compound": "Mivida",
+		"building_no": "12",
+	}
 	listing.update(overrides.pop("listing", {}))
 	unit.update(overrides.pop("unit", {}))
 	return ListingFeatures(**listing), UnitFeatures(**unit)
@@ -321,7 +309,7 @@ class TestScore(unittest.TestCase):
 	def test_broker_changed_address_photos_still_flag(self):
 		# Same photos and description, but location 5 km away and no building info.
 		listing, unit = full_match(
-			unit=dict(lat=metres_north(5000), compound=None, building_no=None, floor=None)
+			unit={"lat": metres_north(5000), "compound": None, "building_no": None, "floor": None}
 		)
 		r = score_candidate(listing, unit)
 		# 40 images + 15 description + 7.5 unknown floor = 62.5
@@ -329,7 +317,7 @@ class TestScore(unittest.TestCase):
 		self.assertEqual(r.decision, MANUAL_REVIEW)
 
 	def test_same_advertiser_twice_is_blocked(self):
-		r = score_candidate(*full_match(unit=dict(advertiser_phones=["+20 100 123 4567"])))
+		r = score_candidate(*full_match(unit={"advertiser_phones": ["+20 100 123 4567"]}))
 		self.assertEqual(r.decision, BLOCK_SAME_ADVERTISER)
 
 	def test_same_advertiser_low_score_not_blocked(self):
@@ -341,15 +329,15 @@ class TestScore(unittest.TestCase):
 
 	def test_twin_units_different_floors_go_to_review(self):
 		# Same model in the same building, developer-like photos still match.
-		r = score_candidate(*full_match(unit=dict(floor=7)))
+		r = score_candidate(*full_match(unit={"floor": 7}))
 		self.assertEqual(r.signals["floor_area"]["points"], 0)
 		self.assertEqual(r.score, 85)
 		self.assertEqual(r.decision, MANUAL_REVIEW)
 
 	def test_generic_renders_dont_inflate_score(self):
 		listing, unit = full_match(
-			listing=dict(phashes=[HIGH]),
-			unit=dict(phashes=[HIGH], lat=metres_north(5000), description_embeddings=[]),
+			listing={"phashes": [HIGH]},
+			unit={"phashes": [HIGH], "lat": metres_north(5000), "description_embeddings": []},
 		)
 		without = score_candidate(listing, unit)
 		with_generic = score_candidate(listing, unit, generic_phashes=[HIGH])
@@ -361,15 +349,15 @@ class TestScore(unittest.TestCase):
 		cfg = DedupConfig(weight_images=80)  # sums to 140
 		r = score_candidate(*full_match(), config=cfg)
 		self.assertEqual(r.score, 100)
-		listing, unit = full_match(listing=dict(phashes=[]))
+		listing, unit = full_match(listing={"phashes": []})
 		r = score_candidate(listing, unit, config=cfg)
 		self.assertAlmostEqual(r.score, 60 * 100 / 140, places=2)
 
 	def test_custom_thresholds(self):
 		cfg = DedupConfig(auto_attach_threshold=90, review_threshold=60)
-		r = score_candidate(*full_match(unit=dict(floor=7)), config=cfg)
+		r = score_candidate(*full_match(unit={"floor": 7}), config=cfg)
 		self.assertEqual(r.decision, MANUAL_REVIEW)
-		r = score_candidate(*full_match(listing=dict(phashes=[0x1])), config=cfg)
+		r = score_candidate(*full_match(listing={"phashes": [0x1]}), config=cfg)
 		self.assertEqual(r.decision, MANUAL_REVIEW)  # 60
 
 	def test_signals_are_json_safe(self):

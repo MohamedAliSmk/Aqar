@@ -25,6 +25,7 @@
   "bathrooms",
   "column_break_specs",
   "finishing",
+  "amenities",
   "status",
   "canonical_listing"
  ],
@@ -157,11 +158,17 @@
    "fieldtype": "Link",
    "label": "Canonical Listing",
    "options": "Listing"
+  },
+  {
+   "fieldname": "amenities",
+   "fieldtype": "JSON",
+   "label": "Amenities",
+   "description": "List of amenity codes, e.g. [\"elevator\", \"parking\"]"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 12:00:00.000000",
+ "modified": "2026-12-20 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "Property Unit",

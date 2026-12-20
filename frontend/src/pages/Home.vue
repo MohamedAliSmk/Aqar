@@ -15,7 +15,8 @@
     </header>
 
     <div class="flex flex-col gap-3">
-      <Button variant="solid" size="lg">اعرض شقتك</Button>
+      <Button variant="solid" size="lg" @click="router.push('/sell')">اعرض شقتك</Button>
+      <Button v-if="session.user" variant="ghost" @click="router.push('/my-listings')">إعلاناتي</Button>
       <Button variant="subtle" size="lg">دوّر على شقة</Button>
     </div>
 
@@ -33,8 +34,11 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import { Button, useCall } from 'frappe-ui'
 import { session } from '@/lib/session'
+
+const router = useRouter()
 
 interface PingResponse {
   ok: boolean

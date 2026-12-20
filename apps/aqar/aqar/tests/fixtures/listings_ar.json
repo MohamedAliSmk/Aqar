@@ -1,0 +1,77 @@
+{
+  "_note": "SYNTHETIC starter set written by hand to exercise the eval script. PRD Phase 2 asks for 30 REAL Egyptian-Arabic ads; replace these with real ones (with phone numbers and names removed). Each `expected` lists only the fields the text states; fields left out are not scored.",
+  "examples": [
+    {
+      "id": "rent-01",
+      "purpose": "rent",
+      "text": "عندي شقة للإيجار في التجمع الخامس، ٣ أوض و٢ حمام، ١٦٠ متر، الدور التاني بأسانسير، سوبر لوكس، الإيجار ١٥ ألف في الشهر والتأمين شهر.",
+      "expected": {"property_type": "apartment", "district": "التجمع الخامس", "bedrooms": 3, "bathrooms": 2, "area_sqm": 160, "floor": 2, "finishing": "super_lux", "price_egp": 15000, "payment": "monthly", "deposit_egp": 15000}
+    },
+    {
+      "id": "rent-02",
+      "purpose": "rent",
+      "text": "استوديو مفروش فرش كامل في الرحاب، ٦٥ متر، دور أرضي بجنينة صغيرة، ٩٥٠٠ جنيه شهري.",
+      "expected": {"property_type": "studio", "district": "الرحاب", "area_sqm": 65, "floor": 0, "furnished": true, "price_egp": 9500, "payment": "monthly"}
+    },
+    {
+      "id": "rent-03",
+      "purpose": "rent",
+      "text": "يا جماعة فيه شقة في مدينة نصر الحي العاشر، تلات أوض وحمامين، ١٤٠ متر، الدور الخامس، تشطيب لوكس، مش مفروشة، الإيجار تمنتاشر ألف.",
+      "expected": {"property_type": "apartment", "district": "الحي العاشر", "city": "مدينة نصر", "bedrooms": 3, "bathrooms": 2, "area_sqm": 140, "floor": 5, "finishing": "full", "furnished": false, "price_egp": 18000}
+    },
+    {
+      "id": "rent-04",
+      "purpose": "rent",
+      "text": "مكتب عقارات: متاح شقة ٢ غرفة بالشيخ زايد الحي التاني، ١١٠ م، دور تالت، ١٢ ألف، والعمولة نص شهر.",
+      "expected": {"property_type": "apartment", "city": "الشيخ زايد", "bedrooms": 2, "area_sqm": 110, "floor": 3, "price_egp": 12000, "advertiser_role": "broker"}
+    },
+    {
+      "id": "rent-05",
+      "purpose": "rent",
+      "text": "شقة في السويس حي الأربعين، أوضتين وصالة، دور رابع، الإيجار ٥ آلاف والدفع سنوي مقدم.",
+      "expected": {"property_type": "apartment", "governorate": "السويس", "district": "الأربعين", "bedrooms": 2, "floor": 4, "price_egp": 5000, "payment": "yearly"}
+    },
+    {
+      "id": "rent-06",
+      "purpose": "rent",
+      "text": "دوبلكس في كمبوند ميفيدا التجمع، ٤ غرف نوم و٣ حمامات، ٢٥٠ متر، الترا سوبر لوكس بالتكييفات والمطبخ، ٤٥ ألف في الشهر.",
+      "expected": {"property_type": "duplex", "compound": "ميفيدا", "bedrooms": 4, "bathrooms": 3, "area_sqm": 250, "finishing": "super_lux", "price_egp": 45000}
+    },
+    {
+      "id": "sale-01",
+      "purpose": "sale",
+      "text": "شقة للبيع في المعادي دجلة، ١٨٠ متر، ٣ غرف و٢ حمام، الدور السابع، تشطيب كامل، السعر ٦ مليون ونص كاش.",
+      "expected": {"property_type": "apartment", "district": "دجلة", "area_sqm": 180, "bedrooms": 3, "bathrooms": 2, "floor": 7, "finishing": "full", "price_egp": 6500000, "payment": "cash"}
+    },
+    {
+      "id": "sale-02",
+      "purpose": "sale",
+      "text": "للبيع شقة نص تشطيب في حدائق أكتوبر، ١٢٠ متر، دور أول، مقدم ٣٠٠ ألف والباقي تقسيط على ٥ سنين، إجمالي مليون و٨٠٠.",
+      "expected": {"property_type": "apartment", "city": "حدائق أكتوبر", "area_sqm": 120, "floor": 1, "finishing": "semi", "price_egp": 1800000, "payment": "installments", "deposit_egp": 300000}
+    },
+    {
+      "id": "sale-03",
+      "purpose": "sale",
+      "text": "شاليه في العين السخنة قرية بورتو، غرفتين، أول صف بحر، ٩٠ متر، ٣ مليون.",
+      "expected": {"property_type": "chalet", "bedrooms": 2, "area_sqm": 90, "price_egp": 3000000}
+    },
+    {
+      "id": "sale-04",
+      "purpose": "sale",
+      "text": "أنا المالك، فيلا مستقلة في الشيخ زايد، ٥ أوض، ٤٠٠ متر مباني، جراج وجنينة وحمام سباحة، ٢٢ مليون.",
+      "expected": {"property_type": "villa", "city": "الشيخ زايد", "bedrooms": 5, "area_sqm": 400, "price_egp": 22000000, "advertiser_role": "owner"}
+    },
+    {
+      "id": "sale-05",
+      "purpose": "sale",
+      "text": "شقة على الطوب في السويس فيصل، ١٣٠ متر، الدور التالت، ٩٥٠ ألف.",
+      "expected": {"property_type": "apartment", "governorate": "السويس", "area_sqm": 130, "floor": 3, "finishing": "none", "price_egp": 950000}
+    },
+    {
+      "id": "voice-01",
+      "purpose": "rent",
+      "text": "اه السلام عليكم انا عندي شقه ايجار في التجمع التالت يعني جنب الجامعه الامريكيه هي تلت اوض والحمامات اتنين المساحه حوالي ميه وخمسين متر والايجار اتناشر الف",
+      "expected": {"property_type": "apartment", "bedrooms": 3, "bathrooms": 2, "area_sqm": 150, "price_egp": 12000}
+    }
+  ]
+}

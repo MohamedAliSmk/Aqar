@@ -1,0 +1,92 @@
+# Local development stack for Aqar.
+#   docker compose -f docker/docker-compose.yml up
+# Desk:      http://localhost:8000/app   (Administrator / admin)
+# Frontend:  http://localhost:8080/aqar  (Vite dev server, hot reload)
+# Meili:     http://localhost:7700
+name: aqar
+
+services:
+  mariadb:
+    image: mariadb:10.6
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --skip-innodb-read-only-compressed
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-123}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis-cache:
+    image: redis:7-alpine
+
+  redis-queue:
+    image: redis:7-alpine
+    volumes:
+      - redis-queue-data:/data
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    environment:
+      MEILI_ENV: development
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-aqar-dev-master-key}
+      MEILI_NO_ANALYTICS: "true"
+    ports:
+      - "7700:7700"
+    volumes:
+      - meili-data:/meili_data
+
+  frappe:
+    image: frappe/bench:latest
+    # First start creates the bench, links apps/aqar, creates the site, then
+    # runs `bench start`. Later starts skip straight to `bench start`.
+    command: ["bash", "/workspace/docker/frappe-entrypoint.sh"]
+    environment:
+      SITE_NAME: ${SITE_NAME:-aqar.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-123}
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-aqar-dev-master-key}
+      FRAPPE_BRANCH: ${FRAPPE_BRANCH:-version-15}
+    ports:
+      - "8000:8000"
+      - "9000:9000"
+    volumes:
+      - ..:/workspace
+      - frappe-bench:/home/frappe/frappe-bench
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis-cache:
+        condition: service_started
+      redis-queue:
+        condition: service_started
+      meilisearch:
+        condition: service_started
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /workspace/frontend
+    command: ["sh", "-c", "npm install && npm run dev"]
+    environment:
+      FRAPPE_URL: http://frappe:8000
+      FRAPPE_SITE: ${SITE_NAME:-aqar.local}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ..:/workspace
+      - frontend-node-modules:/workspace/frontend/node_modules
+    depends_on:
+      - frappe
+
+volumes:
+  mariadb-data:
+  redis-queue-data:
+  meili-data:
+  frappe-bench:
+  frontend-node-modules:

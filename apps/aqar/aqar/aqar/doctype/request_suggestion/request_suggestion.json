@@ -10,7 +10,10 @@
   "unit",
   "listing",
   "status",
-  "external_notes"
+  "source",
+  "sent_at",
+  "external_notes",
+  "seeker_note"
  ],
  "fields": [
   {
@@ -42,18 +45,40 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
-   "options": "sent\naccepted\nrejected\nviewed"
+   "options": "proposed\nsent\naccepted\nrejected\nviewed",
+   "description": "proposed = auto-matched, only ops see it. Set to sent to show it to the seeker."
+  },
+  {
+   "default": "ops",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "ops\nauto",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sent_at",
+   "fieldtype": "Datetime",
+   "label": "Sent At",
+   "read_only": 1
   },
   {
    "description": "For a unit found outside the app.",
    "fieldname": "external_notes",
    "fieldtype": "Small Text",
    "label": "External Notes"
+  },
+  {
+   "fieldname": "seeker_note",
+   "fieldtype": "Small Text",
+   "label": "Seeker Note",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 12:00:00.000000",
+ "modified": "2026-12-20 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "Request Suggestion",

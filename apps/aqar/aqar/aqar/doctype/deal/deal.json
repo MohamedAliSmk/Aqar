@@ -9,9 +9,11 @@
   "request",
   "unit",
   "listing",
+  "purpose",
   "column_break_1",
   "final_price",
   "commission_egp",
+  "fee_credit_egp",
   "commission_status"
  ],
  "fields": [
@@ -36,6 +38,14 @@
    "options": "Listing"
   },
   {
+   "fieldname": "purpose",
+   "fieldtype": "Select",
+   "label": "Purpose",
+   "options": "\nrent\nsale",
+   "fetch_from": "request.purpose",
+   "fetch_if_empty": 1
+  },
+  {
    "fieldname": "column_break_1",
    "fieldtype": "Column Break"
   },
@@ -50,7 +60,16 @@
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "Commission (EGP)",
-   "options": "EGP"
+   "options": "EGP",
+   "description": "Left empty, it's worked out from App Settings when the deal is saved."
+  },
+  {
+   "fieldname": "fee_credit_egp",
+   "fieldtype": "Currency",
+   "label": "Seeker Fee Credited",
+   "options": "EGP",
+   "read_only": 1,
+   "description": "The دوّرلي fee already paid, taken off the commission (PRD FR-3)."
   },
   {
    "default": "pending",
@@ -64,7 +83,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 12:00:00.000000",
+ "modified": "2026-12-20 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "Deal",

@@ -108,9 +108,9 @@ interface ParseState {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Send a sentence (and/or a voice note) and wait for the AI's filters. */
-export async function parseQuery(input: { text?: string; audio?: Blob }): Promise<ParsedFilters> {
-  let audio_url: string | undefined
-  if (input.audio) audio_url = await uploadMedia(input.audio, 'audio', 'search.webm')
+export async function parseQuery(input: { text?: string; audio?: Blob; audio_url?: string }): Promise<ParsedFilters> {
+  let audio_url = input.audio_url
+  if (input.audio && !audio_url) audio_url = await uploadMedia(input.audio, 'audio', 'search.webm')
   const { token } = await call<{ token: string }>('aqar.api.search.parse_query', {
     text: input.text || undefined,
     audio_url,

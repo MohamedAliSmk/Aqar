@@ -7,6 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "seeker",
+  "summary",
   "purpose",
   "districts",
   "column_break_1",
@@ -14,6 +15,9 @@
   "fee_paid",
   "assigned_to",
   "sla_due",
+  "first_suggestion_at",
+  "sla_extensions",
+  "payment",
   "needs_section",
   "budget_min",
   "budget_max",
@@ -21,7 +25,9 @@
   "move_in_by",
   "input_section",
   "raw_text",
-  "audio_file"
+  "audio_file",
+  "closing_section",
+  "closed_reason"
  ],
  "fields": [
   {
@@ -31,6 +37,13 @@
    "label": "Seeker",
    "options": "App User",
    "reqd": 1
+  },
+  {
+   "fieldname": "summary",
+   "fieldtype": "Data",
+   "label": "Summary",
+   "in_list_view": 1,
+   "length": 200
   },
   {
    "default": "rent",
@@ -73,13 +86,35 @@
    "fieldtype": "Link",
    "label": "Assigned To",
    "options": "User",
-   "permlevel": 1
+   "permlevel": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "sla_due",
    "fieldtype": "Datetime",
    "label": "SLA Due",
    "permlevel": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "first_suggestion_at",
+   "fieldtype": "Datetime",
+   "label": "First Suggestion At",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "sla_extensions",
+   "fieldtype": "Int",
+   "label": "SLA Extensions",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment",
+   "fieldtype": "Link",
+   "label": "Payment",
+   "options": "Payment",
    "read_only": 1
   },
   {
@@ -125,11 +160,21 @@
    "fieldname": "audio_file",
    "fieldtype": "Attach",
    "label": "Audio File"
+  },
+  {
+   "fieldname": "closing_section",
+   "fieldtype": "Section Break",
+   "label": "Closing"
+  },
+  {
+   "fieldname": "closed_reason",
+   "fieldtype": "Small Text",
+   "label": "Closed / Refund Reason"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 12:00:00.000000",
+ "modified": "2026-12-20 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "Search Request",

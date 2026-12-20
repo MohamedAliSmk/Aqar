@@ -45,6 +45,32 @@ const router = createRouter({
       component: () => import('@/pages/MyListings.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/requests',
+      name: 'MyRequests',
+      component: () => import('@/pages/MyRequests.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/requests/new',
+      name: 'DawarlyNew',
+      component: () => import('@/pages/DawarlyNew.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/requests/:name',
+      name: 'Request',
+      component: () => import('@/pages/RequestDetail.vue'),
+      props: true,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/pay/test/:payment',
+      name: 'TestCheckout',
+      component: () => import('@/pages/TestCheckout.vue'),
+      props: true,
+      meta: { requiresAuth: true },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

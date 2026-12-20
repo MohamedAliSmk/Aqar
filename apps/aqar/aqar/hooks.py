@@ -27,9 +27,11 @@ _OWNED = {
 	"Listing Report": "listing_report_query",
 	"Request Suggestion": "request_suggestion_query",
 }
+
 permission_query_conditions = {dt: f"aqar.permissions.{fn}" for dt, fn in _OWNED.items()}
 has_permission = {dt: "aqar.permissions.has_permission" for dt in _OWNED}
 
 scheduler_events = {
 	"daily": ["aqar.listings.tasks.expire_listings"],
+	"hourly": ["aqar.dawarly.tasks.check_sla"],
 }

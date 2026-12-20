@@ -83,8 +83,7 @@
     <section v-if="!loading && !error && !results.length" class="flex flex-col gap-3 rounded-lg bg-surface-gray-1 p-4 text-center">
       <p class="font-medium text-ink-gray-8">ملقيناش شقة مناسبة.</p>
       <p class="text-sm text-ink-gray-6">جرّب توسّع البحث، أو خلّي فريقنا يدوّرلك.</p>
-      <!-- دوّرلي is Phase 5 (PRD FR-3); the button is here so the journey is visible. -->
-      <Button variant="solid" disabled>دوّرلي (قريب)</Button>
+      <Button variant="solid" @click="router.push({ name: 'DawarlyNew', query: { ...filters } })">دوّرلي</Button>
     </section>
   </main>
 </template>

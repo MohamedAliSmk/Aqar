@@ -55,6 +55,15 @@ class Listing(Document):
 		if self.has_value_changed("status") or self.has_value_changed("unit"):
 			self._refresh_canonical()
 		self._sync_search()
+		self._match_requests()
+
+	def _match_requests(self):
+		"""A listing just went live: check it against open دوّرلي requests (background job)."""
+		before = self.get_doc_before_save()
+		if self.status == "active" and (not before or before.status != "active" or before.unit != self.unit):
+			from aqar.dawarly.matching import enqueue_unit_match
+
+			enqueue_unit_match(self.unit)
 
 	def _sync_search(self):
 		"""Re-index the unit(s) when a live listing changed (drafts never reach search)."""

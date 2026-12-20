@@ -13,7 +13,14 @@
   "amount",
   "gateway",
   "gateway_ref",
-  "status"
+  "status",
+  "paid_at",
+  "refunded_at",
+  "gateway_section",
+  "gateway_order_id",
+  "checkout_url",
+  "error",
+  "callback"
  ],
  "fields": [
   {
@@ -53,7 +60,7 @@
    "fieldname": "gateway",
    "fieldtype": "Select",
    "label": "Gateway",
-   "options": "paymob"
+   "options": "paymob\ntest"
   },
   {
    "fieldname": "gateway_ref",
@@ -68,12 +75,53 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
-   "options": "pending\npaid\nfailed\nrefunded"
+   "options": "pending\npaid\nfailed\nrefund_pending\nrefunded"
+  },
+  {
+   "fieldname": "paid_at",
+   "fieldtype": "Datetime",
+   "label": "Paid At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refunded_at",
+   "fieldtype": "Datetime",
+   "label": "Refunded At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gateway_section",
+   "fieldtype": "Section Break",
+   "label": "Gateway"
+  },
+  {
+   "fieldname": "gateway_order_id",
+   "fieldtype": "Data",
+   "label": "Gateway Order / Intention ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "checkout_url",
+   "fieldtype": "Small Text",
+   "label": "Checkout URL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "callback",
+   "fieldtype": "JSON",
+   "label": "Last Gateway Callback",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 12:00:00.000000",
+ "modified": "2026-12-20 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "Payment",

@@ -6,7 +6,7 @@ declare module '*.vue' {
   export default component
 }
 
-// Set by the Jinja boot block in www/aqar.html (frappe-ui jinjaBootData).
+// Set by the Jinja boot block in www/m.html (frappe-ui jinjaBootData).
 interface Window {
   csrf_token?: string
   site_name?: string

@@ -7,7 +7,7 @@ app_license = "Proprietary"
 required_apps = []
 
 # The Vue frontend (repo-root /frontend) builds into aqar/public/frontend and
-# aqar/www/aqar.html. It is served at /aqar because /app is Frappe Desk's route.
+# aqar/www/m.html. It is served at /m because /app is Frappe Desk's route.
 website_route_rules = [
-	{"from_route": "/aqar/<path:app_path>", "to_route": "aqar"},
+	{"from_route": "/m/<path:app_path>", "to_route": "m"},
 ]

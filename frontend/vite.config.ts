@@ -15,12 +15,12 @@ const frappeSite = process.env.FRAPPE_SITE || 'aqar.local'
 export default defineConfig({
   plugins: [
     frappeui({
-      frontendRoute: '/aqar',
+      frontendRoute: '/m',
       // We proxy ourselves (below) so the target and site can come from env.
       frappeProxy: false,
       buildConfig: {
         outDir: path.join(appDir, 'public', 'frontend'),
-        indexHtmlPath: path.join(appDir, 'www', 'aqar.html'),
+        indexHtmlPath: path.join(appDir, 'www', 'm.html'),
         baseUrl: '/assets/aqar/frontend/',
       },
     }),

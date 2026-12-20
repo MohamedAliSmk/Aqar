@@ -17,7 +17,7 @@
 | `frontend/` | Vue 3 + Vite + TS + Tailwind + frappe-ui، بيتبني جوه `apps/aqar/aqar/public/frontend` |
 | `docker/` | docker-compose للتطوير: Frappe, MariaDB, Redis, Meilisearch, Vite |
 
-الواجهة بتتعرض على `/aqar` (مش `/app` عشان ده مسار الـ Desk في Frappe v15).
+الواجهة بتتعرض على `/m` (مش `/app` عشان ده مسار الـ Desk في Frappe v15).
 
 ## التشغيل محليًا بـ Docker
 
@@ -29,7 +29,7 @@ docker compose -f docker/docker-compose.yml up
 
 | الرابط | إيه |
 | --- | --- |
-| http://localhost:8080/aqar | الواجهة (Vite، بتتحدث لوحدها مع كل تعديل) |
+| http://localhost:8080/m | الواجهة (Vite، بتتحدث لوحدها مع كل تعديل) |
 | http://localhost:8000/app | لوحة التشغيل (Desk) — `Administrator` / `admin` |
 | http://localhost:7700 | Meilisearch (المفتاح: `aqar-dev-master-key`) |
 
@@ -39,7 +39,7 @@ docker compose -f docker/docker-compose.yml up
 # tests الـ backend
 docker compose -f docker/docker-compose.yml exec frappe bench --site aqar.local run-tests --app aqar
 
-# بناء الواجهة للإنتاج (بعدها تفتح على http://localhost:8000/aqar)
+# بناء الواجهة للإنتاج (بعدها تفتح على http://localhost:8000/m)
 docker compose -f docker/docker-compose.yml exec frontend npm run build
 
 # مسح كل حاجة والبدء من الأول
@@ -55,7 +55,7 @@ ln -s /path/to/Aqar/apps/aqar apps/aqar
 bench new-site aqar.local --install-app aqar && bench use aqar.local
 bench start
 # في terminal تاني:
-cd /path/to/Aqar/frontend && npm install && npm run dev   # http://localhost:8080/aqar
+cd /path/to/Aqar/frontend && npm install && npm run dev   # http://localhost:8080/m
 ```
 
 ## Stack

@@ -15,7 +15,5 @@ Read docs/PRD.md before any task.
 - Write pytest/FrappeTestCase tests for every API and for dedup scoring.
 
 ## Commands
-- docker compose -f docker/docker-compose.yml up   (Desk :8000/app, frontend :8080/aqar)
 - bench start | bench --site aqar.local run-tests --app aqar
-- cd frontend && npm run dev | npm run build   (build writes into apps/aqar/aqar/public/frontend + www/aqar.html)
-- Frontend route is /aqar, never /app (that is Frappe Desk).
+- cd frontend && npm run dev | npm run build

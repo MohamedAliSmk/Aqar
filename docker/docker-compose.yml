@@ -1,7 +1,7 @@
 # Local development stack for Aqar.
 #   docker compose -f docker/docker-compose.yml up
 # Desk:      http://localhost:8000/app   (Administrator / admin)
-# Frontend:  http://localhost:8080/aqar  (Vite dev server, hot reload)
+# Frontend:  http://localhost:8080/m  (Vite dev server, hot reload)
 # Meili:     http://localhost:7700
 name: aqar
 

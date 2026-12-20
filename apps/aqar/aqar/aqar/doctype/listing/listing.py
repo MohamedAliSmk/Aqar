@@ -1,0 +1,62 @@
+# Copyright (c) 2026, Aqar and contributors
+# For license information, please see license.txt
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import add_days, today
+
+from aqar import settings
+
+MAX_IMAGES = 20
+
+
+class Listing(Document):
+	def validate(self):
+		for field in ("price_egp", "deposit_egp"):
+			if (self.get(field) or 0) < 0:
+				frappe.throw(_("{0} can't be negative").format(self.meta.get_label(field)))
+		self.validate_images()
+		if self.status == "active":
+			if self.has_value_changed("status"):
+				self.check_free_listing_limit()
+			if not self.expires_on:
+				self.expires_on = add_days(today(), int(settings.get("listing_expiry_days")))
+
+	def validate_images(self):
+		if len(self.images) > MAX_IMAGES:
+			frappe.throw(_("A listing can have at most {0} images").format(MAX_IMAGES))
+		covers = [img for img in self.images if img.is_cover]
+		if len(covers) > 1:
+			frappe.throw(_("Only one image can be the cover"))
+		if self.images and not covers:
+			self.images[0].is_cover = 1
+
+	def check_free_listing_limit(self):
+		if self.flags.ignore_listing_limit:
+			return
+		limit = int(settings.get("free_listing_limit"))
+		active = frappe.db.count(
+			"Listing", {"advertiser": self.advertiser, "status": "active", "name": ["!=", self.name]}
+		)
+		if active >= limit:
+			frappe.throw(
+				_("عندك {0} إعلانات نشطة، وده الحد المجاني. وقّف إعلان قديم الأول.").format(active),
+				title=_("Free listing limit"),
+			)
+
+	def on_update(self):
+		if self.has_value_changed("status") or self.has_value_changed("advertiser"):
+			self._refresh_counts()
+
+	def after_delete(self):
+		self._refresh_counts()
+
+	def _refresh_counts(self):
+		advertisers = {self.advertiser}
+		before = self.get_doc_before_save()
+		if before:
+			advertisers.add(before.advertiser)
+		for name in filter(None, advertisers):
+			if frappe.db.exists("App User", name):
+				frappe.get_doc("App User", name).refresh_active_listings_count()

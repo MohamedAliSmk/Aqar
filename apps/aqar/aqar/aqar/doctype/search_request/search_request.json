@@ -1,0 +1,199 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-12-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "seeker",
+  "purpose",
+  "districts",
+  "column_break_1",
+  "status",
+  "fee_paid",
+  "assigned_to",
+  "sla_due",
+  "needs_section",
+  "budget_min",
+  "budget_max",
+  "bedrooms_min",
+  "move_in_by",
+  "input_section",
+  "raw_text",
+  "audio_file"
+ ],
+ "fields": [
+  {
+   "fieldname": "seeker",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Seeker",
+   "options": "App User",
+   "reqd": 1
+  },
+  {
+   "default": "rent",
+   "fieldname": "purpose",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Purpose",
+   "options": "rent\nsale",
+   "reqd": 1
+  },
+  {
+   "description": "JSON list, e.g. [\"التجمع الخامس\"]",
+   "fieldname": "districts",
+   "fieldtype": "JSON",
+   "label": "Districts"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "new",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "new\npaid\nsearching\nshortlisted\nviewing\nclosed_won\nclosed_lost\nrefunded",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "fee_paid",
+   "fieldtype": "Check",
+   "label": "Fee Paid",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "assigned_to",
+   "fieldtype": "Link",
+   "label": "Assigned To",
+   "options": "User",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "sla_due",
+   "fieldtype": "Datetime",
+   "label": "SLA Due",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "needs_section",
+   "fieldtype": "Section Break",
+   "label": "Needs"
+  },
+  {
+   "fieldname": "budget_min",
+   "fieldtype": "Currency",
+   "label": "Budget Min (EGP)",
+   "options": "EGP"
+  },
+  {
+   "fieldname": "budget_max",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Budget Max (EGP)",
+   "options": "EGP"
+  },
+  {
+   "fieldname": "bedrooms_min",
+   "fieldtype": "Int",
+   "label": "Min Bedrooms"
+  },
+  {
+   "fieldname": "move_in_by",
+   "fieldtype": "Date",
+   "label": "Move In By"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "input_section",
+   "fieldtype": "Section Break",
+   "label": "Input"
+  },
+  {
+   "fieldname": "raw_text",
+   "fieldtype": "Long Text",
+   "label": "Raw Text"
+  },
+  {
+   "fieldname": "audio_file",
+   "fieldtype": "Attach",
+   "label": "Audio File"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-20 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Aqar",
+ "name": "Search Request",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Ops Agent",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Ops Agent",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Seeker",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Seeker"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

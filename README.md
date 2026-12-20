@@ -7,7 +7,8 @@
 
 ## الحالة
 
-المرحلة 0 (الإعداد) خلصت: تطبيق Frappe فاضي + واجهة Vue بالعربي RTL + Docker للتطوير.
+- المرحلة 0 (الإعداد): تطبيق Frappe + واجهة Vue بالعربي RTL + Docker للتطوير.
+- المرحلة 1 (البيانات + المصادقة): كل الـ DocTypes من الـ PRD، أدوار Seeker / Advertiser / Ops Agent، وتسجيل الدخول بـ OTP على واتساب (`/m/login` و`/m/account`).
 
 ## هيكل الريبو
 
@@ -51,12 +52,24 @@ docker compose -f docker/docker-compose.yml down -v
 ```bash
 cd ~/frappe-bench
 ln -s /path/to/Aqar/apps/aqar apps/aqar
-./env/bin/pip install -e apps/aqar && echo aqar >> sites/apps.txt
+./env/bin/pip install -e apps/aqar
+sed -i -e '$a\' sites/apps.txt && echo aqar >> sites/apps.txt   # الملف ممكن ميكونش آخره سطر جديد
 bench new-site aqar.local --install-app aqar && bench use aqar.local
 bench start
 # في terminal تاني:
 cd /path/to/Aqar/frontend && npm install && npm run dev   # http://localhost:8080/m
 ```
+
+## تسجيل الدخول بـ OTP
+
+الكود بيتبعت من background job (`aqar.auth.otp.deliver`)، فلازم الـ worker يكون شغال (`bench start` بيشغله).
+الترتيب: واتساب الأول، ولو فشل أو مش متظبط يروح SMS.
+
+- **واتساب:** من الـ Desk افتح **App Settings** وحط Phone Number ID وAccess Token واسم قالب authentication متوافق عليه من Meta (فيه زرار copy code).
+- **التطوير من غير واتساب:** في **App Settings** اختار SMS Provider = `log`، والكود هيظهر في لوج الـ worker (بيشتغل في developer mode بس).
+- الحدود (من App Settings): 3 أكواد في الساعة لكل رقم، الكود صالح 10 دقايق، و5 محاولات غلط.
+
+بعد الدخول الـ API بترجع `token` والواجهة بتبعته في كل طلب: `Authorization: token <api_key>:<api_secret>`.
 
 ## Stack
 

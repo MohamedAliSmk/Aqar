@@ -1,5 +1,6 @@
 // Listing creation: media upload, AI parse, review and publish (PRD FR-1).
 import { ApiError, call, getToken } from './api'
+import { apiUrl } from './native'
 
 export type Purpose = 'rent' | 'sale'
 export type ParseStatus = 'queued' | 'transcribing' | 'extracting' | 'done' | 'failed'
@@ -101,7 +102,7 @@ export async function uploadMedia(blob: Blob, kind: 'image' | 'audio', filename:
   const headers: Record<string, string> = { Accept: 'application/json' }
   const token = getToken()
   if (token) headers.Authorization = `token ${token}`
-  const res = await fetch('/api/method/upload_file', { method: 'POST', headers, body: form })
+  const res = await fetch(apiUrl('/api/method/upload_file'), { method: 'POST', headers, body: form })
   const body = await res.json().catch(() => ({}))
   if (!res.ok || !body.message?.file_url) throw new ApiError('الرفع فشل. جرّب تاني.', null, res.status)
   return body.message.file_url as string

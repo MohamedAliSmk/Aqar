@@ -142,7 +142,7 @@ async function pay() {
   await run('pay', () => payRequest(props.name))
   if (!req.value || error.value) return
   try {
-    openCheckout(await waitForCheckout(req.value), router)
+    openCheckout(await waitForCheckout(req.value), router, load)
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'حصلت مشكلة.'
   }

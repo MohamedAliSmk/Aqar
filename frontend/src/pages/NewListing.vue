@@ -63,8 +63,24 @@
           <span v-if="p.failed" class="absolute inset-0 flex items-center justify-center bg-surface-red-2 text-xs text-ink-red-4">فشل</span>
           <button type="button" class="absolute end-1 top-1 rounded-full bg-surface-white px-2 text-sm" aria-label="امسح" @click="removePhoto(i)">×</button>
         </div>
+        <template v-if="native && photos.length < MAX_PHOTOS">
+          <button
+            type="button"
+            class="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-outline-gray-3 text-sm text-ink-gray-7"
+            @click="addNative('camera')"
+          >
+            <span class="text-2xl">📷</span>صوّر
+          </button>
+          <button
+            type="button"
+            class="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-outline-gray-3 text-sm text-ink-gray-7"
+            @click="addNative('gallery')"
+          >
+            <span class="text-2xl">🖼️</span>من المعرض
+          </button>
+        </template>
         <label
-          v-if="photos.length < MAX_PHOTOS"
+          v-else-if="photos.length < MAX_PHOTOS"
           class="flex aspect-square cursor-pointer items-center justify-center rounded-lg border border-dashed border-outline-gray-3 text-3xl text-ink-gray-5"
         >
           +
@@ -88,6 +104,7 @@ import { Button, ErrorMessage, FormControl } from 'frappe-ui'
 import { ApiError } from '@/lib/api'
 import { compressImage, savePhotos, startParse, uploadMedia, type Purpose } from '@/lib/listing'
 import { formatSeconds, MAX_SECONDS, useRecorder } from '@/lib/recorder'
+import { isNativeApp, pickPhotos } from '@/lib/native'
 
 const MIN_PHOTOS = 3
 const MAX_PHOTOS = 20
@@ -100,6 +117,7 @@ interface Photo {
 }
 
 const router = useRouter()
+const native = isNativeApp()
 const rec = useRecorder()
 const purposes: { value: Purpose; label: string }[] = [
   { value: 'rent', label: 'أأجّر' },
@@ -130,8 +148,26 @@ const canSubmit = computed(
 
 async function addPhotos(e: Event) {
   const input = e.target as HTMLInputElement
-  const files = Array.from(input.files ?? []).slice(0, MAX_PHOTOS - photos.value.length)
+  const files = Array.from(input.files ?? [])
   input.value = ''
+  await addFiles(files)
+}
+
+/** Store apps: the native camera or gallery instead of the browser file picker. */
+async function addNative(source: 'camera' | 'gallery') {
+  error.value = ''
+  try {
+    await addFiles(await pickPhotos(source, MAX_PHOTOS - photos.value.length))
+  } catch {
+    error.value =
+      source === 'camera'
+        ? 'معرفناش نفتح الكاميرا. اسمح للتطبيق بالكاميرا من الإعدادات.'
+        : 'معرفناش نفتح الصور. اسمح للتطبيق بالصور من الإعدادات.'
+  }
+}
+
+async function addFiles(all: File[]) {
+  const files = all.slice(0, MAX_PHOTOS - photos.value.length)
   for (const file of files) {
     const photo: Photo = { id: nextId++, preview: URL.createObjectURL(file), url: null, failed: false }
     photos.value.push(photo)

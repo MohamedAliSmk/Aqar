@@ -19,6 +19,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { currentPosition } from '@/lib/native'
 
 export interface LatLng {
   lat: number
@@ -56,19 +57,13 @@ function place(p: LatLng, pan = false) {
   if (pan) map.setView([p.lat, p.lng], Math.max(map.getZoom(), 16))
 }
 
-function locate() {
-  if (!navigator.geolocation) return
+async function locate() {
   locating.value = true
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      locating.value = false
-      const p = { lat: pos.coords.latitude, lng: pos.coords.longitude }
-      emit('update:modelValue', p)
-      place(p, true)
-    },
-    () => (locating.value = false),
-    { enableHighAccuracy: true, timeout: 10000 },
-  )
+  const p = await currentPosition({ highAccuracy: true })
+  locating.value = false
+  if (!p) return
+  emit('update:modelValue', p)
+  place(p, true)
 }
 
 onMounted(() => {

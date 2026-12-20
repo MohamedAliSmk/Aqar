@@ -42,6 +42,25 @@
         ثبّت التطبيق على موبايلك
       </Button>
       <Button variant="subtle" theme="red" :loading="loggingOut" @click="signOut">تسجيل خروج</Button>
+      <RouterLink :to="{ name: 'Privacy' }" class="text-center text-sm text-ink-gray-5 underline">سياسة الخصوصية</RouterLink>
+    </section>
+
+    <section class="flex flex-col gap-2 rounded-lg border border-outline-gray-2 p-4">
+      <template v-if="!confirmDelete">
+        <button type="button" class="text-start text-sm text-ink-red-4" @click="confirmDelete = true">امسح حسابي</button>
+      </template>
+      <template v-else>
+        <p class="font-medium text-ink-gray-9">متأكد إنك عايز تمسح حسابك؟</p>
+        <p class="text-sm text-ink-gray-6">
+          إعلاناتك هتتشال، والمفضلة هتتمسح، واسمك ورقمك هيتشالوا من عندنا. الحاجات اللي القانون بيطلب نحتفظ بيها
+          (زي المدفوعات) بتفضل من غير اسمك ولا رقمك. مينفعش نرجّع الحساب بعد كده.
+        </p>
+        <ErrorMessage :message="deleteError" />
+        <div class="flex gap-2">
+          <Button variant="solid" theme="red" :loading="deleting" @click="removeAccount">أيوه، امسح حسابي</Button>
+          <Button variant="subtle" @click="confirmDelete = false">لأ</Button>
+        </div>
+      </template>
     </section>
   </main>
 </template>
@@ -53,7 +72,7 @@ import { Button, ErrorMessage, FormControl } from 'frappe-ui'
 import { ApiError } from '@/lib/api'
 import { formatPhone } from '@/lib/phone'
 import { pwa, startInstall } from '@/lib/pwa'
-import { logout, session, updateProfile, type AppRole } from '@/lib/session'
+import { deleteAccount, logout, session, updateProfile, type AppRole } from '@/lib/session'
 
 const route = useRoute()
 const router = useRouter()
@@ -88,6 +107,23 @@ async function save() {
     error.value = e instanceof ApiError ? e.message : 'حصلت مشكلة. جرّب تاني.'
   } finally {
     saving.value = false
+  }
+}
+
+const confirmDelete = ref(false)
+const deleting = ref(false)
+const deleteError = ref('')
+
+async function removeAccount() {
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    await deleteAccount()
+    await router.replace('/')
+  } catch (e) {
+    deleteError.value = e instanceof ApiError ? e.message : 'حصلت مشكلة. جرّب تاني.'
+  } finally {
+    deleting.value = false
   }
 }
 

@@ -42,6 +42,8 @@
   "anthropic_api_key",
   "extraction_model",
   "parse_per_hour",
+  "search_parse_per_hour",
+  "contacts_per_hour",
   "column_break_ai",
   "stt_provider",
   "openai_api_key",
@@ -273,6 +275,18 @@
    "default": "20"
   },
   {
+   "fieldname": "search_parse_per_hour",
+   "fieldtype": "Int",
+   "label": "Search Parses per User or IP per Hour",
+   "default": "30"
+  },
+  {
+   "fieldname": "contacts_per_hour",
+   "fieldtype": "Int",
+   "label": "Advertiser Contacts per User per Hour",
+   "default": "30"
+  },
+  {
    "fieldname": "column_break_ai",
    "fieldtype": "Column Break"
   },
@@ -334,7 +348,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-20 12:00:00.000000",
+ "modified": "2026-12-20 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "App Settings",

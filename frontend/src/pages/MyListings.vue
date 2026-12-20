@@ -37,7 +37,30 @@
             >
               كمّل
             </RouterLink>
+            <RouterLink
+              v-if="r.status === 'active' && r.unit"
+              :to="{ name: 'Unit', params: { name: r.unit } }"
+              class="text-ink-gray-7 underline"
+            >
+              شوفه
+            </RouterLink>
+            <span v-if="r.status === 'active' && r.expires_on" class="text-xs text-ink-gray-5">
+              لحد {{ r.expires_on }}
+            </span>
           </div>
+          <div v-if="actionsFor(r).length" class="flex flex-wrap gap-2 pt-1">
+            <Button
+              v-for="a in actionsFor(r)"
+              :key="a.action"
+              size="sm"
+              :variant="a.action === 'renew' ? 'solid' : 'subtle'"
+              :loading="busy === r.name + a.action"
+              @click="act(r, a.action)"
+            >
+              {{ a.label }}
+            </Button>
+          </div>
+          <ErrorMessage v-if="rowError[r.name]" :message="rowError[r.name]" />
         </div>
       </li>
     </ul>
@@ -45,11 +68,12 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, ErrorMessage } from 'frappe-ui'
 import { ApiError } from '@/lib/api'
 import { myListings, type MyListing } from '@/lib/listing'
+import { updateListingStatus } from '@/lib/search'
 
 const route = useRoute()
 const router = useRouter()
@@ -66,6 +90,36 @@ const STATUS: Record<MyListing['status'], { label: string; cls: string }> = {
 }
 
 const formatPrice = (n: number) => new Intl.NumberFormat('ar-EG').format(n)
+
+type Action = 'renew' | 'stop' | 'rented'
+const busy = ref('')
+const rowError = reactive<Record<string, string>>({})
+
+function actionsFor(r: MyListing): { action: Action; label: string }[] {
+  if (r.status === 'active')
+    return [
+      { action: 'renew', label: 'جدّد 30 يوم' },
+      { action: 'rented', label: r.purpose === 'rent' ? 'اتأجرت' : 'اتباعت' },
+      { action: 'stop', label: 'وقّف الإعلان' },
+    ]
+  if (r.status === 'review') return [{ action: 'stop', label: 'وقّف الإعلان' }]
+  if (r.status === 'expired' || r.status === 'removed') return [{ action: 'renew', label: 'انشره تاني' }]
+  return []
+}
+
+async function act(r: MyListing, action: Action) {
+  if (action === 'rented' && !window.confirm('متأكد؟ الإعلان هيتقفل ومش هيظهر في البحث تاني.')) return
+  busy.value = r.name + action
+  delete rowError[r.name]
+  try {
+    await updateListingStatus(r.name, action)
+    rows.value = await myListings()
+  } catch (e) {
+    rowError[r.name] = e instanceof ApiError ? e.message : 'حصلت مشكلة.'
+  } finally {
+    busy.value = ''
+  }
+}
 
 onMounted(async () => {
   try {

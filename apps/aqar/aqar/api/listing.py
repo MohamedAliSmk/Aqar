@@ -14,7 +14,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import add_days, cint, today
 
 from aqar import settings
 from aqar.api.auth import _require_app_user
@@ -538,3 +538,68 @@ def mine() -> list[dict]:
 		r["creation"] = str(r["creation"])
 		r["expires_on"] = str(r["expires_on"]) if r["expires_on"] else None
 	return rows
+
+
+STATUS_ACTIONS = ("renew", "stop", "rented")
+
+
+@frappe.whitelist(methods=["POST"])
+def update_status(listing: str, action: str) -> dict:
+	"""The advertiser renews, stops, or marks their listing rented/sold (PRD: تجديد / إيقاف / "اتأجرت").
+
+	- renew: active or expired (or stopped) -> active for another listing_expiry_days.
+	  Counts toward the free listing limit again when it wasn't live.
+	- stop: active or review -> removed (hidden from search; can be renewed later).
+	- rented: the apartment is gone. PRD: the unit closes and every listing on it
+	  ends at once. Guess: only when the owner says so, or when this is the only
+	  live listing on the unit; a broker on a shared unit only ends their own
+	  listing, and ops get a note on the unit to confirm, so one broker can't
+	  take down everyone else's ads.
+	"""
+	me, _info = _me()
+	doc = _own_draft(listing, me)
+	if action not in STATUS_ACTIONS:
+		frappe.throw(_("الإجراء مش صحيح."), frappe.ValidationError)
+	doc.flags.ignore_permissions = True
+	unit_status = frappe.db.get_value("Property Unit", doc.unit, "status") if doc.unit else None
+
+	if action == "renew":
+		if doc.status not in ("active", "expired", "removed"):
+			frappe.throw(_("الإعلان ده مينفعش يتجدد دلوقتي."), frappe.ValidationError)
+		if unit_status != "active":
+			frappe.throw(
+				_("الشقة دي اتقفلت (اتأجرت أو اتباعت). اعمل إعلان جديد لو رجعت متاحة."),
+				frappe.ValidationError,
+			)
+		doc.status = "active"
+		doc.expires_on = add_days(today(), int(settings.get("listing_expiry_days")))
+		doc.save()
+		return {"listing": doc.name, "status": doc.status, "expires_on": str(doc.expires_on)}
+
+	if action == "stop":
+		if doc.status not in ("active", "review"):
+			frappe.throw(_("الإعلان ده مش منشور."), frappe.ValidationError)
+		doc.status = "removed"
+		doc.save()
+		return {"listing": doc.name, "status": doc.status}
+
+	# rented / sold
+	if doc.status != "active" or unit_status != "active":
+		frappe.throw(_("الإعلان ده مش منشور."), frappe.ValidationError)
+	others = frappe.db.count(
+		"Listing",
+		{"unit": doc.unit, "status": ["in", ("active", "review")], "advertiser": ["!=", me]},
+	)
+	closed_as = "rented" if doc.purpose == "rent" else "sold"
+	if doc.advertiser_role == "owner" or not others:
+		expired = dedup_units.close_unit(doc.unit, closed_as)
+		return {"listing": doc.name, "status": "expired", "unit_closed": True, "expired": expired}
+	doc.status = "expired"
+	doc.save()
+	frappe.get_doc("Property Unit", doc.unit).add_comment(
+		"Comment",
+		_(
+			"سمسار قال إن الشقة {0} (إعلان {1}). باقي الإعلانات لسه شغالة؛ اتأكدوا واقفلوا الوحدة لو صح."
+		).format("اتأجرت" if closed_as == "rented" else "اتباعت", doc.name),
+	)
+	return {"listing": doc.name, "status": doc.status, "unit_closed": False, "expired": [doc.name]}

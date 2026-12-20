@@ -54,6 +54,16 @@ class Listing(Document):
 			self._refresh_counts()
 		if self.has_value_changed("status") or self.has_value_changed("unit"):
 			self._refresh_canonical()
+		self._sync_search()
+
+	def _sync_search(self):
+		"""Re-index the unit(s) when a live listing changed (drafts never reach search)."""
+		from aqar.search.sync import enqueue_sync
+
+		before = self.get_doc_before_save()
+		if self.status != "active" and (not before or before.status != "active"):
+			return
+		enqueue_sync({self.unit, before.unit if before else None})
 
 	def _refresh_canonical(self):
 		from aqar.dedup.units import refresh_canonical
@@ -64,6 +74,10 @@ class Listing(Document):
 
 	def after_delete(self):
 		self._refresh_counts()
+		if self.unit:
+			from aqar.search.sync import enqueue_sync
+
+			enqueue_sync({self.unit})
 
 	def _refresh_counts(self):
 		advertisers = {self.advertiser}

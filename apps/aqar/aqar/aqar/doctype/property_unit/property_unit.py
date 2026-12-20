@@ -26,3 +26,13 @@ class PropertyUnit(Document):
 			self.geohash7 = geohash.encode(float(self.lat), float(self.lng), 7)
 		except ValueError as e:
 			frappe.throw(str(e))
+
+	def on_update(self):
+		from aqar.search.sync import enqueue_sync
+
+		enqueue_sync({self.name})
+
+	def after_delete(self):
+		from aqar.search.sync import enqueue_sync
+
+		enqueue_sync({self.name})

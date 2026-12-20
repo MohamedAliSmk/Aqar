@@ -43,6 +43,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # Caches the Gradle wrapper and downloaded dependencies between runs, so a
+      # build barely touches Maven (which rate-limits shared runners).
+      - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - run: npm test
       - name: Firebase config (push)
@@ -57,7 +60,8 @@ jobs:
       - run: npm run native:sync -- android
       - name: Debug APK
         working-directory: frontend/android
-        run: ./gradlew --no-daemon assembleDebug
+        # One retry: a dependency download can still hit a rate limit (HTTP 429).
+        run: ./gradlew --no-daemon assembleDebug || { sleep 30; ./gradlew --no-daemon assembleDebug; }
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk

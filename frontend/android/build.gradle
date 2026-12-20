@@ -4,6 +4,9 @@ buildscript {
     
     repositories {
         google()
+        // Google's mirror of Maven Central first: Maven Central rate-limits
+        // shared CI runners (HTTP 429). Same artifacts, mavenCentral() stays as fallback.
+        maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
         mavenCentral()
     }
     dependencies {
@@ -20,6 +23,9 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
+        // Google's mirror of Maven Central first: Maven Central rate-limits
+        // shared CI runners (HTTP 429). Same artifacts, mavenCentral() stays as fallback.
+        maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
         mavenCentral()
     }
 }

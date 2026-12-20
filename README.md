@@ -9,6 +9,7 @@
 
 - المرحلة 0 (الإعداد): تطبيق Frappe + واجهة Vue بالعربي RTL + Docker للتطوير.
 - المرحلة 1 (البيانات + المصادقة): كل الـ DocTypes من الـ PRD، أدوار Seeker / Advertiser / Ops Agent، وتسجيل الدخول بـ OTP على واتساب (`/m/login` و`/m/account`).
+- المرحلة 4 (البحث وصفحة الوحدة): بحث بالفلاتر والخريطة والكلام/الفويس، صفحة الوحدة بالمعلنين (المالك الأول) وزرار واتساب/اتصال، المفضلة، وتجديد/إيقاف/"اتأجرت" من إعلاناتي.
 
 ## هيكل الريبو
 
@@ -70,6 +71,15 @@ cd /path/to/Aqar/frontend && npm install && npm run dev   # http://localhost:808
 - الحدود (من App Settings): 3 أكواد في الساعة لكل رقم، الكود صالح 10 دقايق، و5 محاولات غلط.
 
 بعد الدخول الـ API بترجع `token` والواجهة بتبعته في كل طلب: `Authorization: token <api_key>:<api_secret>`.
+
+## البحث (Meilisearch)
+
+البحث بيرجع **وحدات** مش إعلانات (`/m/search`، وصفحة الوحدة `/m/unit/<id>`).
+
+- لو `meilisearch_url` متظبط في الـ site config (الـ Docker بيظبطه)، كل تغيير في إعلان أو وحدة بيعمل job تحدّث الـ index (الـ worker لازم يكون شغال).
+- من غير Meilisearch، أو لو وقع، نفس البحث بيشتغل على MariaDB (أبطأ بس نفس الفلاتر والترتيب).
+- إعادة بناء الـ index كله: `bench --site aqar.local execute aqar.search.sync.reindex_all`
+- البحث بالكلام/الفويس (`search.parse_query`) محتاج مفتاح Anthropic في App Settings، والفويس محتاج كمان مفتاح OpenAI للتفريغ.
 
 ## Stack
 

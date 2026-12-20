@@ -6,6 +6,19 @@ const router = createRouter({
   history: createWebHistory('/m'),
   routes: [
     { path: '/', name: 'Home', component: () => import('@/pages/Home.vue') },
+    { path: '/search', name: 'Search', component: () => import('@/pages/Search.vue') },
+    {
+      path: '/unit/:name',
+      name: 'Unit',
+      component: () => import('@/pages/Unit.vue'),
+      props: true,
+    },
+    {
+      path: '/favorites',
+      name: 'Favorites',
+      component: () => import('@/pages/Favorites.vue'),
+      meta: { requiresAuth: true },
+    },
     { path: '/login', name: 'Login', component: () => import('@/pages/Login.vue') },
     {
       path: '/account',

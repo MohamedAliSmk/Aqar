@@ -24,6 +24,8 @@ DEFAULTS = {
 	"otp_ttl_minutes": 10,
 	"otp_max_attempts": 5,
 	"parse_per_hour": 20,
+	"search_parse_per_hour": 30,
+	"contacts_per_hour": 30,
 	"extraction_model": "claude-opus-5-5",
 	"stt_model": "gpt-4o-transcribe",
 }

@@ -53,6 +53,7 @@ export interface MyListing {
   payment: string | null
   cover: string | null
   district: string | null
+  unit: string | null
   expires_on: string | null
   creation: string
 }

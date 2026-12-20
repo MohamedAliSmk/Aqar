@@ -1,7 +1,9 @@
 app_name = "aqar"
 app_title = "Aqar"
 app_publisher = "Aqar"
-app_description = "Egyptian apartment listings: AI listings from voice/text, duplicate detection, Dawarly search"
+app_description = (
+	"Egyptian apartment listings: AI listings from voice/text, duplicate detection, Dawarly search"
+)
 app_email = "dev@aqar.local"
 app_license = "Proprietary"
 required_apps = []
@@ -27,3 +29,7 @@ _OWNED = {
 }
 permission_query_conditions = {dt: f"aqar.permissions.{fn}" for dt, fn in _OWNED.items()}
 has_permission = {dt: "aqar.permissions.has_permission" for dt in _OWNED}
+
+scheduler_events = {
+	"daily": ["aqar.listings.tasks.expire_listings"],
+}

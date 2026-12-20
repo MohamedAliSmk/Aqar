@@ -27,7 +27,22 @@
   "whatsapp_otp_template",
   "whatsapp_template_language",
   "sms_section",
-  "sms_provider"
+  "sms_provider",
+  "ai_section",
+  "anthropic_api_key",
+  "extraction_model",
+  "parse_per_hour",
+  "column_break_ai",
+  "stt_provider",
+  "openai_api_key",
+  "stt_model",
+  "storage_section",
+  "r2_account_id",
+  "r2_bucket",
+  "r2_public_base_url",
+  "column_break_r2",
+  "r2_access_key_id",
+  "r2_secret_access_key"
  ],
  "fields": [
   {
@@ -163,12 +178,93 @@
    "fieldtype": "Select",
    "label": "Sms Provider",
    "options": "\nlog"
+  },
+  {
+   "fieldname": "ai_section",
+   "fieldtype": "Section Break",
+   "label": "AI (listing creation)"
+  },
+  {
+   "fieldname": "anthropic_api_key",
+   "fieldtype": "Password",
+   "label": "Anthropic API Key"
+  },
+  {
+   "fieldname": "extraction_model",
+   "fieldtype": "Data",
+   "label": "Extraction Model",
+   "default": "claude-opus-5-5",
+   "description": "Claude model for listing extraction and search parsing."
+  },
+  {
+   "fieldname": "parse_per_hour",
+   "fieldtype": "Int",
+   "label": "Parses per User per Hour",
+   "default": "20"
+  },
+  {
+   "fieldname": "column_break_ai",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "stt_provider",
+   "fieldtype": "Select",
+   "label": "Speech-to-Text Provider",
+   "options": "\nopenai",
+   "default": "openai"
+  },
+  {
+   "fieldname": "openai_api_key",
+   "fieldtype": "Password",
+   "label": "OpenAI API Key"
+  },
+  {
+   "fieldname": "stt_model",
+   "fieldtype": "Data",
+   "label": "Speech-to-Text Model",
+   "default": "gpt-4o-transcribe"
+  },
+  {
+   "fieldname": "storage_section",
+   "fieldtype": "Section Break",
+   "label": "Media Storage (Cloudflare R2)",
+   "description": "Leave empty in development: uploads then go to Frappe's own private files."
+  },
+  {
+   "fieldname": "r2_account_id",
+   "fieldtype": "Data",
+   "label": "R2 Account ID"
+  },
+  {
+   "fieldname": "r2_bucket",
+   "fieldtype": "Data",
+   "label": "R2 Bucket"
+  },
+  {
+   "fieldname": "r2_public_base_url",
+   "fieldtype": "Data",
+   "label": "Public Base URL (CDN)",
+   "description": "e.g. https://media.example.com, mapped to the bucket root."
+  },
+  {
+   "fieldname": "column_break_r2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "r2_access_key_id",
+   "fieldtype": "Data",
+   "label": "R2 Access Key ID"
+  },
+  {
+   "fieldname": "r2_secret_access_key",
+   "fieldtype": "Password",
+   "label": "R2 Secret Access Key"
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-20 12:00:00.000000",
+ "modified": "2026-12-20 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "App Settings",

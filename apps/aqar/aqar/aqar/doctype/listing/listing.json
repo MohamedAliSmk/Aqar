@@ -26,6 +26,11 @@
   "raw_text",
   "audio_file",
   "ai_json",
+  "transcript",
+  "column_break_ai",
+  "parse_status",
+  "parse_error",
+  "follow_up_questions",
   "dedup_section",
   "dedup_score",
   "dedup_decision"
@@ -178,11 +183,40 @@
    "options": "\nnew_unit\nattach_to_unit\nmanual_review",
    "permlevel": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "transcript",
+   "fieldtype": "Long Text",
+   "label": "Transcript",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_ai",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "parse_status",
+   "fieldtype": "Select",
+   "label": "Parse Status",
+   "options": "\nqueued\ntranscribing\nextracting\ndone\nfailed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "parse_error",
+   "fieldtype": "Small Text",
+   "label": "Parse Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "follow_up_questions",
+   "fieldtype": "JSON",
+   "label": "Follow-up Questions",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 12:00:00.000000",
+ "modified": "2026-12-20 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "Listing",

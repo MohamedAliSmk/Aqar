@@ -161,7 +161,7 @@
 | الواجهة | Vue 3 + Vite + TypeScript + Tailwind + frappe-ui | RTL سهل، وfrappe-ui متوافق مع Frappe |
 | الموبايل | PWA أولًا، بعدين Capacitor (Android + iOS) | كود واحد |
 | الـ Backend | Frappe v15 (Python) | الـ API والصلاحيات والـ Desk جاهزين |
-| قاعدة البيانات | MariaDB | pHash كـ BIGINT ومقارنة بـ `BIT_COUNT(a ^ b)` |
+| قاعدة البيانات | MariaDB | pHash كـ BIGINT (signed) ومقارنة بـ `BIT_COUNT(a ^ b)` |
 | البحث | Meilisearch | فلاتر + بحث جغرافي + بحث هجين بالـ embeddings |
 | الـ Jobs | Frappe background jobs (RQ + Redis) | التفريغ الصوتي، الاستخراج، فحص التكرار |
 | الصور | Cloudflare R2 (S3) + CDN | تكلفة قليلة ومفيش رسوم خروج |
@@ -196,7 +196,7 @@ flowchart TD
 | App User | phone (unique)، full\_name، role (owner/broker/seeker)، verified، active\_listings\_count | مربوط بـ Frappe User |
 | Property Unit | governorate، city، district، compound، building\_no، floor، unit\_no، lat، lng، geohash7، area\_sqm، bedrooms، bathrooms، property\_type، finishing، status (active/rented/sold/archived)، canonical\_listing | الشقة الحقيقية، مفيهاش سعر |
 | Listing | unit (Link)، advertiser (Link)، advertiser\_role، purpose، price\_egp، payment، deposit\_egp، furnished، title، description، raw\_text، audio\_file، ai\_json، status (draft/review/active/expired/removed)، expires\_on، dedup\_score، dedup\_decision | سعر لكل معلن |
-| Listing Image | listing، file\_url، phash (BIGINT)، width، height، sort\_order، is\_cover | child table |
+| Listing Image | listing، file\_url، phash (BIGINT signed، شوف الملاحظة تحت)، phash\_hex، width، height، sort\_order، is\_cover | child table |
 | Dedup Candidate | listing، candidate\_unit، score، signals (JSON)، decision (pending/merged/new)، reviewed\_by | طابور المراجعة اليدوية |
 | Search Request | seeker، raw\_text، audio\_file، purpose، districts، budget\_min، budget\_max، bedrooms\_min، move\_in\_by، fee\_paid، status، assigned\_to، sla\_due | طلب دوّرلي |
 | Request Suggestion | request، unit، listing (اختياري)، external\_notes، status (sent/accepted/rejected/viewed) | ترشيحات الفريق |
@@ -207,6 +207,13 @@ flowchart TD
 | App Settings | seeker\_fee\_egp، rent\_commission\_pct، sale\_commission\_pct، free\_listing\_limit، dedup\_thresholds | Single DocType |
 
 **Indexes مهمة:** `(geohash7, bedrooms, area_sqm)` على Property Unit، و`phash` على Listing Image، و`(status, purpose)` على Listing.
+
+**تخزين الـ pHash:** الـ pHash رقم 64 bit من غير إشارة (من 0 لـ 2^64−1)، وحقل `Int` في Frappe v15 بيتعمل `int(11)` يعني 32 bit بس، فمينفعش نستخدمه. القرار:
+
+- عمود `phash` نوعه `BIGINT` (signed) في جدول `tabListing Image`، بيتضاف بـ `after_migrate` hook (`ADD COLUMN IF NOT EXISTS` + index)، ومش متعرّف كحقل في الـ DocType عشان `bench migrate` ميرجعوش `int(11)` ويقص الأرقام.
+- قبل التخزين بنحوّل الرقم لـ signed في Python: `h - 2**64 if h >= 2**63 else h`، وعند القراءة بنرجّعه: `h + 2**64 if h < 0 else h`. الدالتين في `aqar/dedup/phash.py` وعليهم tests (0، 2^63−1، 2^63، 2^64−1).
+- `BIT_COUNT(a ^ b)` بيدي نفس النتيجة على الأرقام الـ signed، لأن MariaDB بتعمل الـ XOR على الـ 64 bit كلهم.
+- حقل `phash_hex` (Data، 16 حرف) للعرض في الـ Desk والـ debugging بس، مش للمقارنة.
 
 ## نظام منع التكرار
 
@@ -342,8 +349,9 @@ Read docs/PRD.md before any task.
 - [ ] ريبو واحد: `apps/aqar` + `frontend/` + `docker/`
 - [ ] frappe\_docker للتطوير + Meilisearch في docker-compose
 - [ ] الواجهة بـ RTL وخط عربي (IBM Plex Sans Arabic أو Cairo)
+- [ ] الواجهة على المسار `/m` مش `/app` (`/app` هو الـ Desk في Frappe v15 والفريق محتاجه)
 
-> Prompt: Read docs/PRD.md and CLAUDE.md. Set up a monorepo with a new Frappe v15 app `aqar`, a Vue 3 + Vite + TS + Tailwind + frappe-ui frontend served at /app, and a docker-compose with Frappe, MariaDB, Redis and Meilisearch. Make the frontend RTL Arabic by default. Give me the exact commands to run it locally.
+> Prompt: Read docs/PRD.md and CLAUDE.md. Set up a monorepo with a new Frappe v15 app `aqar`, a Vue 3 + Vite + TS + Tailwind + frappe-ui frontend served at /m (NOT /app, which is Frappe v15 Desk; use website_route_rules `/m/<path:app_path>` -> `m` and Vue Router base `/m`), and a docker-compose with Frappe, MariaDB, Redis and Meilisearch. Make the frontend RTL Arabic by default. Give me the exact commands to run it locally.
 
 **المرحلة 1: البيانات + المصادقة**
 
@@ -365,7 +373,7 @@ Read docs/PRD.md before any task.
 
 **المرحلة 3: منع التكرار**
 
-- [ ] حساب pHash لكل صورة (مكتبة imagehash)
+- [ ] حساب pHash لكل صورة (مكتبة imagehash) وتخزينه BIGINT signed زي ما مكتوب في "نموذج البيانات"
 - [ ] blocking بالـ geohash + مرشحين بالصور
 - [ ] دالة الدرجة بالأوزان من App Settings
 - [ ] طابور المراجعة في الـ Desk مع عرض الصور جنب بعض
@@ -434,6 +442,8 @@ Read docs/PRD.md before any task.
 
 **أسئلة مفتوحة**
 
-- اسم التطبيق والدومين.
-- منطقة الإطلاق: التجمع أم السويس؟
-- مين هيشتغل على طلبات دوّرلي في البداية؟
+| السؤال | بيأثر على إيه | لازم يتحسم قبل |
+| --- | --- | --- |
+| اسم التطبيق والدومين | اسم الـ PWA، الـ manifest، حساب WhatsApp Business، Paymob، المتاجر | المرحلة 6 (النشر)، والأحسن قبل تسجيل WhatsApp وPaymob |
+| منطقة الإطلاق: التجمع الخامس أم السويس؟ | بيانات الأحياء والكمبوندات، تجميع أول 200 وحدة، جروبات فيسبوك، أسعار دوّرلي | أسبوع 1 (تجميع الوحدات بيبدأ من أول يوم) |
+| مين هيشتغل على طلبات دوّرلي في البداية؟ (إنت، موظف، ولا سماسرة شركاء) | الـ SLA، صلاحيات الـ Desk، اتفاقية العمولة، توزيع الطلبات | المرحلة 5 (دوّرلي + الدفع) |

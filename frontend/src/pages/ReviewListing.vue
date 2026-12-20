@@ -115,14 +115,51 @@
         <FormControl v-model="form.description" label="الوصف" type="textarea" :rows="4" />
       </section>
 
+      <!-- PRD flow step 6: the unit may already be listed -->
+      <section
+        v-if="dup"
+        ref="dupPanel"
+        class="flex flex-col gap-3 rounded-lg border border-outline-amber-2 bg-surface-amber-1 p-4"
+      >
+        <p class="font-medium text-ink-gray-9">
+          {{ dup.decision === 'attach_to_unit' ? 'الوحدة دي منشورة قبل كده' : 'ممكن تكون الوحدة دي منشورة قبل كده' }}
+        </p>
+        <div v-if="dup.unit" class="flex gap-3">
+          <img v-if="dup.unit.cover" :src="dup.unit.cover" class="h-20 w-20 rounded object-cover" alt="" />
+          <div class="flex flex-col gap-1 text-sm text-ink-gray-7">
+            <p>{{ unitLine(dup.unit) }}</p>
+            <p v-if="dup.unit.listings">عليها {{ dup.unit.listings }} {{ dup.unit.listings === 1 ? 'إعلان' : 'إعلانات' }}</p>
+          </div>
+        </div>
+        <p class="text-sm text-ink-gray-7">
+          <template v-if="dup.decision === 'attach_to_unit'">إعلانك هيظهر على نفس الوحدة جنب الإعلانات التانية.</template>
+          <template v-else>فريقنا هيراجع الإعلان ويتأكد قبل ما يظهر للناس.</template>
+          قولنا إنت مين:
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <Button variant="solid" :loading="publishing && role === 'owner'" :disabled="publishing" @click="publishAs('owner')">أنا المالك</Button>
+          <Button variant="subtle" :loading="publishing && role === 'broker'" :disabled="publishing" @click="publishAs('broker')">أنا وسيط عليها</Button>
+        </div>
+        <button type="button" class="text-sm text-ink-gray-5 underline" :disabled="publishing" @click="dup = null">
+          دي شقة تانية؟ ارجع عدّل البيانات
+        </button>
+      </section>
+
+      <p v-if="blocked" class="rounded-lg border border-outline-red-2 p-3 text-ink-red-4">
+        إنت نشرت الشقة دي قبل كده.
+        <RouterLink :to="{ name: 'MyListings' }" class="underline">روح لإعلاناتك</RouterLink>
+        وعدّل الإعلان القديم بدل ما تنزلها تاني.
+      </p>
+
       <ErrorMessage :message="error" />
-      <Button variant="solid" size="lg" type="submit" :loading="publishing">انشر الإعلان</Button>
+      <p v-if="checking" class="text-center text-sm text-ink-gray-5">بنتأكد إن الشقة مش منشورة قبل كده...</p>
+      <Button v-if="!dup" variant="solid" size="lg" type="submit" :loading="publishing">انشر الإعلان</Button>
     </form>
   </main>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, ErrorMessage, FormControl, LoadingIndicator } from 'frappe-ui'
 import DraftField from '@/components/DraftField.vue'
@@ -130,14 +167,19 @@ import MapPin, { type LatLng } from '@/components/MapPin.vue'
 import { ApiError } from '@/lib/api'
 import {
   AMENITIES,
+  checkDuplicates,
   clearPhotos,
+  dedupStatus,
   loadPhotos,
   PARSE_STEPS,
   parseStatus,
   publish,
+  type DedupState,
   type Draft,
   type ParseStatus,
+  type PublishData,
   type Question,
+  type UnitSummary,
 } from '@/lib/listing'
 
 const props = defineProps<{ listing: string }>()
@@ -167,6 +209,11 @@ const cover = ref(0)
 const showErrors = ref(false)
 const publishing = ref(false)
 const error = ref('')
+const checking = ref(false)
+const dup = ref<DedupState | null>(null)
+const dupPanel = ref<HTMLElement | null>(null)
+const blocked = ref(false)
+const role = ref<string | null>(null)
 let timer: number | undefined
 let purpose: Draft['purpose'] = null
 
@@ -225,9 +272,56 @@ function toggleAmenity(a: string) {
   else list.push(a)
 }
 
+function payload(): PublishData {
+  return {
+    ...form.value!,
+    lat: pin.value!.lat,
+    lng: pin.value!.lng,
+    images: photos.value,
+    cover_index: cover.value,
+  }
+}
+
+function unitLine(u: UnitSummary) {
+  return [
+    u.district,
+    u.compound,
+    u.bedrooms != null ? `${u.bedrooms} أوض` : null,
+    u.area_sqm ? `${u.area_sqm} متر` : null,
+    u.floor != null ? `الدور ${u.floor}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const DEDUP_TIMEOUT_MS = 90_000
+
+/** Run the duplicate check and wait for its result (PRD flow step 6). */
+async function runCheck(): Promise<DedupState> {
+  await checkDuplicates(props.listing, payload())
+  const started = Date.now()
+  while (Date.now() - started < DEDUP_TIMEOUT_MS) {
+    await sleep(POLL_MS)
+    const s = await dedupStatus(props.listing)
+    if (s.status === 'done' || s.status === 'failed') return s
+  }
+  throw new ApiError('الفحص أخد وقت أطول من العادي. جرّب تاني.', null, 0)
+}
+
+async function finish() {
+  const out = await publish(props.listing, payload())
+  clearPhotos(props.listing)
+  router.push({
+    name: 'MyListings',
+    query: out.status === 'review' ? { review: props.listing } : { published: props.listing },
+  })
+}
+
 async function submit() {
   showErrors.value = true
   error.value = ''
+  blocked.value = false
   if (REQUIRED.some(isMissing)) {
     error.value = 'كمّل الخانات اللي عليها "ناقص".'
     return
@@ -237,18 +331,40 @@ async function submit() {
     return
   }
   publishing.value = true
+  checking.value = true
   try {
-    await publish(props.listing, {
-      ...form.value!,
-      lat: pin.value.lat,
-      lng: pin.value.lng,
-      images: photos.value,
-      cover_index: cover.value,
-    })
-    clearPhotos(props.listing)
-    router.push({ name: 'MyListings', query: { published: props.listing } })
+    const result = await runCheck()
+    checking.value = false
+    if (result.status === 'failed') {
+      error.value = result.error || 'حصلت مشكلة. جرّب تاني.'
+    } else if (result.decision === 'block_same_advertiser') {
+      blocked.value = true
+    } else if (result.decision === 'new_unit') {
+      await finish()
+    } else {
+      dup.value = result
+      await nextTick()
+      dupPanel.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : 'حصلت مشكلة. جرّب تاني.'
+  } finally {
+    checking.value = false
+    publishing.value = false
+  }
+}
+
+/** "أنا المالك" / "أنا وسيط عليها" on a unit that is already listed. */
+async function publishAs(r: 'owner' | 'broker') {
+  role.value = r
+  form.value!.advertiser_role = r
+  error.value = ''
+  publishing.value = true
+  try {
+    await finish()
+  } catch (e) {
+    error.value = e instanceof ApiError ? e.message : 'حصلت مشكلة. جرّب تاني.'
+    if (e instanceof ApiError && e.excType === 'DedupCheckRequired') dup.value = null
   } finally {
     publishing.value = false
   }

@@ -7,13 +7,8 @@ App Settings into ``DedupConfig`` and calls ``score_candidate``.
 
 Spec: docs/PRD.md, section "نظام منع التكرار".
 
-pHash notes
------------
-imagehash produces a 64-bit hash. As an unsigned integer it can be as large
-as 2**64 - 1, which does not fit in MariaDB's signed BIGINT. We store it as
-a signed BIGINT (two's complement, see ``phash_to_signed``) so that
-``BIT_COUNT(a ^ b)`` in SQL still gives the right Hamming distance, and every
-helper here accepts signed ints, unsigned ints or 16-char hex strings.
+pHash storage and conversion (signed BIGINT <-> unsigned 64-bit) live in
+``aqar.dedup.phash``.
 """
 
 from __future__ import annotations
@@ -22,9 +17,8 @@ import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
-UINT64_MASK = (1 << 64) - 1
-INT64_MIN = -(1 << 63)
-INT64_MAX = (1 << 63) - 1
+from aqar.dedup import phash as _phash
+from aqar.dedup.phash import PHash
 
 # Decisions, matching Listing.dedup_decision.
 ATTACH_TO_UNIT = "attach_to_unit"
@@ -33,44 +27,11 @@ NEW_UNIT = "new_unit"
 BLOCK_SAME_ADVERTISER = "block_same_advertiser"
 
 
-# ---------------------------------------------------------------------------
-# pHash helpers
-# ---------------------------------------------------------------------------
-
-PHash = int | str
-
-
-def phash_to_unsigned(value: PHash) -> int:
-	"""Normalise a pHash (signed int, unsigned int or hex string) to 0..2**64-1."""
-	if isinstance(value, bool):
-		raise TypeError("pHash cannot be a bool")
-	if isinstance(value, str):
-		text = value.strip().lower()
-		text = text.removeprefix("0x")
-		if not text or len(text) > 16:
-			raise ValueError(f"pHash hex must be 1-16 hex digits, got {value!r}")
-		return int(text, 16)
-	if isinstance(value, int):
-		if value < INT64_MIN or value > UINT64_MASK:
-			raise ValueError(f"pHash out of 64-bit range: {value}")
-		return value & UINT64_MASK
-	raise TypeError(f"Unsupported pHash type: {type(value).__name__}")
-
-
-def phash_to_signed(value: PHash) -> int:
-	"""Convert a pHash to the signed 64-bit int stored in a MariaDB BIGINT."""
-	unsigned = phash_to_unsigned(value)
-	return unsigned - (1 << 64) if unsigned > INT64_MAX else unsigned
-
-
-def phash_to_hex(value: PHash) -> str:
-	"""16-char lowercase hex, the same format as ``str(imagehash.phash(img))``."""
-	return f"{phash_to_unsigned(value):016x}"
-
-
-def hamming_distance(a: PHash, b: PHash) -> int:
-	"""Number of differing bits between two 64-bit pHashes (0..64)."""
-	return (phash_to_unsigned(a) ^ phash_to_unsigned(b)).bit_count()
+# Kept as aliases so callers can import everything dedup-related from here.
+phash_to_unsigned = _phash.to_unsigned
+phash_to_signed = _phash.to_signed
+phash_to_hex = _phash.to_hex
+hamming_distance = _phash.hamming
 
 
 # ---------------------------------------------------------------------------

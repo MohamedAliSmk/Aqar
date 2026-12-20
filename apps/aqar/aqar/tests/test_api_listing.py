@@ -1,12 +1,13 @@
-import io
+import zlib
 from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from PIL import Image
 
 from aqar.ai.claude import StructuredResult
 from aqar.api import listing as api
+from aqar.dedup import jobs as dedup_jobs
+from aqar.dedup.tests.test_phash import photo
 from aqar.listings import jobs
 from aqar.tests.test_extraction import FULL
 from aqar.tests.utils import make_app_user
@@ -37,16 +38,31 @@ class ListingAPITestCase(FrappeTestCase):
 
 	def private_file(self, name="a.png", content=None):
 		if content is None:
-			buf = io.BytesIO()
-			# Distinct pixels per file: Frappe reuses one file_url for identical content.
+			# A distinct "photo" per file: Frappe reuses one file_url for identical
+			# content, and dedup must not see unrelated test photos as the same.
 			self._n = getattr(self, "_n", 0) + 1
-			Image.new("RGB", (8, 8), (self._n % 256, self._n // 256 % 256, 7)).save(buf, "PNG")
-			content = buf.getvalue()
+			content = photo(zlib.crc32(f"{self.id()}:{self._n}".encode()), size=(64, 48))
 		return (
 			frappe.get_doc({"doctype": "File", "file_name": name, "content": content, "is_private": 1})
 			.insert(ignore_permissions=True)
 			.file_url
 		)
+
+	def run_dedup(self, name, embedding=None):
+		"""Run the dedup job inline, as the worker would after check_duplicates."""
+		with (
+			patch("aqar.dedup.jobs.frappe.publish_realtime"),
+			patch("aqar.dedup.jobs.frappe.db.commit"),
+			patch("aqar.dedup.jobs.frappe.db.rollback"),
+			patch("aqar.dedup.jobs.embeddings.embed", return_value=embedding),
+		):
+			dedup_jobs.check_listing(name, frappe.db.get_value("Listing", name, "dedup_checked_hash"))
+
+	def publish(self, name, data, embedding=None):
+		"""check_duplicates -> job -> publish, the way the app does it."""
+		api.check_duplicates(name, data)
+		self.run_dedup(name, embedding)
+		return api.publish(name, data)
 
 	def draft(self, **kw):
 		result = api.parse(purpose="rent", text="شقة ٣ أوض في التجمع الخامس ١٥ ألف", **kw)
@@ -253,7 +269,7 @@ class TestPublish(ListingAPITestCase):
 
 	def test_publishes_with_new_unit(self):
 		name = self.draft()
-		out = api.publish(name, self.payload())
+		out = self.publish(name, self.payload())
 		doc = frappe.get_doc("Listing", name)
 		self.assertEqual(doc.status, "active")
 		self.assertEqual(doc.unit, out["unit"])
@@ -270,7 +286,7 @@ class TestPublish(ListingAPITestCase):
 
 	def test_json_string_payload(self):
 		name = self.draft()
-		api.publish(name, frappe.as_json(self.payload()))
+		self.publish(name, frappe.as_json(self.payload()))
 		self.assertEqual(frappe.db.get_value("Listing", name, "status"), "active")
 
 	def test_missing_required_field(self):
@@ -305,31 +321,33 @@ class TestPublish(ListingAPITestCase):
 
 	def test_auto_title_when_empty(self):
 		name = self.draft()
-		api.publish(name, self.payload(title="  "))
+		self.publish(name, self.payload(title="  "))
 		self.assertEqual(frappe.db.get_value("Listing", name, "title"), "شقة 3 غرف للإيجار في التجمع الخامس")
 
 	def test_not_twice_and_not_others(self):
 		name = self.draft()
-		api.publish(name, self.payload())
+		data = self.payload()
+		self.publish(name, data)
 		with self.assertRaises(frappe.ValidationError):
-			api.publish(name, self.payload())
+			api.publish(name, data)
 		other_draft = self.draft()
 		frappe.set_user(self.other.user)
 		with self.assertRaises(frappe.DoesNotExistError):
 			api.publish(other_draft, self.payload())
 
 	def test_free_listing_limit(self):
-		for _ in range(3):
-			api.publish(self.draft(), self.payload())
+		# 1 km apart, so dedup sees four different apartments.
+		for i in range(3):
+			self.assertEqual(self.publish(self.draft(), self.payload(lat=30.0 + i / 100))["status"], "active")
 		with self.assertRaises(frappe.ValidationError):
-			api.publish(self.draft(), self.payload())
+			self.publish(self.draft(), self.payload(lat=30.05))
 
 
 class TestMine(ListingAPITestCase):
 	def test_lists_only_own_listings_with_cover(self):
 		published = self.draft()
 		data = TestPublish.payload(self)
-		api.publish(published, data)
+		self.publish(published, data)
 		self.draft()
 		frappe.set_user(self.other.user)
 		api.parse(purpose="sale", text="x")

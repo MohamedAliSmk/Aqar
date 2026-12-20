@@ -9,6 +9,8 @@ from frappe.utils import add_days, today
 from aqar import settings
 
 MAX_IMAGES = 20
+# Listings that count toward the free listing limit ("review" waits for dedup ops).
+LIVE_STATUSES = ("active", "review")
 
 
 class Listing(Document):
@@ -17,11 +19,12 @@ class Listing(Document):
 			if (self.get(field) or 0) < 0:
 				frappe.throw(_("{0} can't be negative").format(self.meta.get_label(field)))
 		self.validate_images()
-		if self.status == "active":
-			if self.has_value_changed("status"):
-				self.check_free_listing_limit()
-			if not self.expires_on:
-				self.expires_on = add_days(today(), int(settings.get("listing_expiry_days")))
+		# review -> active is ops approving a listing that was already counted.
+		before = self.get_doc_before_save()
+		if self.status in LIVE_STATUSES and (not before or before.status not in LIVE_STATUSES):
+			self.check_free_listing_limit()
+		if self.status == "active" and not self.expires_on:
+			self.expires_on = add_days(today(), int(settings.get("listing_expiry_days")))
 
 	def validate_images(self):
 		if len(self.images) > MAX_IMAGES:
@@ -37,7 +40,8 @@ class Listing(Document):
 			return
 		limit = int(settings.get("free_listing_limit"))
 		active = frappe.db.count(
-			"Listing", {"advertiser": self.advertiser, "status": "active", "name": ["!=", self.name]}
+			"Listing",
+			{"advertiser": self.advertiser, "status": ["in", LIVE_STATUSES], "name": ["!=", self.name]},
 		)
 		if active >= limit:
 			frappe.throw(
@@ -48,6 +52,15 @@ class Listing(Document):
 	def on_update(self):
 		if self.has_value_changed("status") or self.has_value_changed("advertiser"):
 			self._refresh_counts()
+		if self.has_value_changed("status") or self.has_value_changed("unit"):
+			self._refresh_canonical()
+
+	def _refresh_canonical(self):
+		from aqar.dedup.units import refresh_canonical
+
+		before = self.get_doc_before_save()
+		for unit in {self.unit, before.unit if before else None} - {None, ""}:
+			refresh_canonical(unit)
 
 	def after_delete(self):
 		self._refresh_counts()

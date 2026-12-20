@@ -26,14 +26,20 @@
   "raw_text",
   "audio_file",
   "ai_json",
+  "dedup_section",
+  "dedup_score",
+  "dedup_decision",
+  "dedup_status",
+  "dedup_error",
+  "dedup_result",
+  "dedup_checked_hash",
+  "review_data",
+  "description_embedding",
   "transcript",
   "column_break_ai",
   "parse_status",
   "parse_error",
-  "follow_up_questions",
-  "dedup_section",
-  "dedup_score",
-  "dedup_decision"
+  "follow_up_questions"
  ],
  "fields": [
   {
@@ -185,6 +191,46 @@
    "read_only": 1
   },
   {
+   "fieldname": "dedup_status",
+   "fieldtype": "Select",
+   "label": "Dedup Check",
+   "options": "\nqueued\nrunning\ndone\nfailed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dedup_error",
+   "fieldtype": "Small Text",
+   "label": "Dedup Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dedup_result",
+   "fieldtype": "JSON",
+   "label": "Dedup Result",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dedup_checked_hash",
+   "fieldtype": "Data",
+   "label": "Dedup Checked Hash",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "review_data",
+   "fieldtype": "JSON",
+   "label": "Reviewed Data",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "description_embedding",
+   "fieldtype": "JSON",
+   "label": "Description Embedding",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "transcript",
    "fieldtype": "Long Text",
    "label": "Transcript",
@@ -216,7 +262,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 13:00:00.000000",
+ "modified": "2026-12-20 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "Listing",

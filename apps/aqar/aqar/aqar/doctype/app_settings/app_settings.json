@@ -17,6 +17,16 @@
   "dedup_section",
   "dedup_auto_attach_min",
   "dedup_manual_review_min",
+  "dedup_weight_images",
+  "dedup_weight_distance",
+  "dedup_weight_floor_area",
+  "column_break_dedup",
+  "dedup_weight_description",
+  "dedup_weight_identity",
+  "dedup_hamming_max",
+  "dedup_generic_min_units",
+  "embedding_provider",
+  "embedding_model",
   "otp_section",
   "otp_sends_per_hour",
   "otp_ttl_minutes",
@@ -115,6 +125,66 @@
    "fieldname": "dedup_manual_review_min",
    "fieldtype": "Int",
    "label": "Manual Review at Score ≥"
+  },
+  {
+   "fieldname": "dedup_weight_images",
+   "fieldtype": "Float",
+   "label": "Weight: Images",
+   "default": "40"
+  },
+  {
+   "fieldname": "dedup_weight_distance",
+   "fieldtype": "Float",
+   "label": "Weight: Distance",
+   "default": "20"
+  },
+  {
+   "fieldname": "dedup_weight_floor_area",
+   "fieldtype": "Float",
+   "label": "Weight: Floor + Area",
+   "default": "15"
+  },
+  {
+   "fieldname": "column_break_dedup",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "dedup_weight_description",
+   "fieldtype": "Float",
+   "label": "Weight: Description",
+   "default": "15"
+  },
+  {
+   "fieldname": "dedup_weight_identity",
+   "fieldtype": "Float",
+   "label": "Weight: Same Phone / Building",
+   "default": "10"
+  },
+  {
+   "fieldname": "dedup_hamming_max",
+   "fieldtype": "Int",
+   "label": "Max Image Hamming Distance",
+   "default": "6"
+  },
+  {
+   "fieldname": "dedup_generic_min_units",
+   "fieldtype": "Int",
+   "label": "Generic Image Min Units",
+   "default": "6",
+   "description": "An image found in this many units or more is marked generic."
+  },
+  {
+   "fieldname": "embedding_provider",
+   "fieldtype": "Select",
+   "label": "Embedding Provider",
+   "options": "\nopenai",
+   "default": "openai"
+  },
+  {
+   "fieldname": "embedding_model",
+   "fieldtype": "Data",
+   "label": "Embedding Model",
+   "default": "text-embedding-3-small"
   },
   {
    "fieldname": "otp_section",
@@ -264,7 +334,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-20 13:00:00.000000",
+ "modified": "2026-12-20 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Aqar",
  "name": "App Settings",

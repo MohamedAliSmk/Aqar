@@ -1,11 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { loadSession } from '@/lib/session'
-import { isNativeBuild } from '@/lib/native'
 
 // Served at /m (see apps/aqar/aqar/hooks.py); /app belongs to Frappe Desk.
-// The store apps serve the bundle from the device at '/'.
 const router = createRouter({
-  history: createWebHistory(isNativeBuild ? '/' : '/m'),
+  history: createWebHistory('/m'),
   routes: [
     { path: '/', name: 'Home', component: () => import('@/pages/Home.vue') },
     { path: '/search', name: 'Search', component: () => import('@/pages/Search.vue') },
@@ -21,7 +19,6 @@ const router = createRouter({
       component: () => import('@/pages/Favorites.vue'),
       meta: { requiresAuth: true },
     },
-    { path: '/privacy', name: 'Privacy', component: () => import('@/pages/Privacy.vue') },
     { path: '/login', name: 'Login', component: () => import('@/pages/Login.vue') },
     {
       path: '/account',

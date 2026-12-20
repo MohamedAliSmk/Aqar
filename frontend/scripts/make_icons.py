@@ -1,10 +1,8 @@
-"""Draws the placeholder app icons into frontend/public/icons (PWA) and the
-source images for the store apps into frontend/resources (Capacitor).
+"""Draws the placeholder app icons into frontend/public/icons.
 
 Placeholder only: the app name and brand are an open PRD question. Replace the
 PNGs with real artwork later (same file names and sizes), or change COLOR here
 and re-run:  python3 frontend/scripts/make_icons.py
-Then regenerate the Android/iOS icons and splash screens:  cd frontend && npm run native:assets
 """
 
 from pathlib import Path
@@ -14,7 +12,6 @@ from PIL import Image, ImageDraw
 COLOR = (15, 118, 110)  # #0f766e, matches aqar.pwa.DEFAULT_THEME
 WHITE = (255, 255, 255)
 OUT = Path(__file__).resolve().parent.parent / "public" / "icons"
-RESOURCES = Path(__file__).resolve().parent.parent / "resources"
 
 
 def house(draw: ImageDraw.ImageDraw, size: int, scale: float):
@@ -27,10 +24,7 @@ def house(draw: ImageDraw.ImageDraw, size: int, scale: float):
 	body_l, body_r = x0 + w * 0.14, x0 + w * 0.86
 	draw.rectangle([body_l, y0 + roof_h - 1, body_r, y0 + w], fill=WHITE)
 	door_w = w * 0.22
-	draw.rectangle(
-		[size / 2 - door_w / 2, y0 + w * 0.66, size / 2 + door_w / 2, y0 + w],
-		fill=COLOR,
-	)
+	draw.rectangle([size / 2 - door_w / 2, y0 + w * 0.66, size / 2 + door_w / 2, y0 + w], fill=COLOR)
 
 
 def icon(size: int, *, maskable: bool, rounded: bool) -> Image.Image:
@@ -52,35 +46,8 @@ def main():
 	icon(512, maskable=False, rounded=True).save(OUT / "icon-512.png")
 	icon(512, maskable=True, rounded=False).save(OUT / "maskable-512.png")
 	# iOS adds its own rounded corners and ignores transparency.
-	icon(180, maskable=False, rounded=False).convert("RGB").save(
-		OUT / "apple-touch-icon.png"
-	)
+	icon(180, maskable=False, rounded=False).convert("RGB").save(OUT / "apple-touch-icon.png")
 	icon(64, maskable=False, rounded=True).save(OUT / "favicon-64.png")
-	store_resources()
-
-
-def splash(size: int, background) -> Image.Image:
-	"""Centred glyph on a flat colour; @capacitor/assets crops it for every screen."""
-	img = Image.new("RGB", (size, size), background)
-	glyph = icon(size // 4, maskable=False, rounded=True)
-	img.paste(glyph, ((size - glyph.width) // 2, (size - glyph.height) // 2), glyph)
-	return img
-
-
-def store_resources():
-	"""Inputs for `npx capacitor-assets generate` (names and sizes it expects)."""
-	RESOURCES.mkdir(parents=True, exist_ok=True)
-	# App Store icons can't be transparent.
-	icon(1024, maskable=False, rounded=False).convert("RGB").save(
-		RESOURCES / "icon-only.png"
-	)
-	# Android adaptive icon: glyph layer + flat colour layer, glyph in the 66% safe zone.
-	fg = Image.new("RGBA", (1024 * 4, 1024 * 4), (0, 0, 0, 0))
-	house(ImageDraw.Draw(fg), 1024 * 4, 0.36)
-	fg.resize((1024, 1024), Image.LANCZOS).save(RESOURCES / "icon-foreground.png")
-	Image.new("RGB", (1024, 1024), COLOR).save(RESOURCES / "icon-background.png")
-	splash(2732, WHITE).save(RESOURCES / "splash.png")
-	splash(2732, (17, 24, 39)).save(RESOURCES / "splash-dark.png")
 
 
 if __name__ == "__main__":

@@ -28,10 +28,6 @@
       <Button variant="solid" size="lg" type="submit" :loading="loading" :disabled="!phone.trim()">
         ابعتلي الكود
       </Button>
-      <p class="text-center text-xs text-ink-gray-5">
-        لما تسجّل، إنت موافق على
-        <RouterLink :to="{ name: 'Privacy' }" class="underline">سياسة الخصوصية</RouterLink>.
-      </p>
     </form>
 
     <form v-else class="flex flex-col gap-4" @submit.prevent="submitCode">

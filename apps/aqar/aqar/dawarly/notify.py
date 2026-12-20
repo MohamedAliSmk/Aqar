@@ -1,5 +1,4 @@
-"""Tell the seeker about their دوّرلي request: in the app (realtime), by push
-notification in the store apps, and on WhatsApp.
+"""Tell the seeker about their دوّرلي request: in the app (realtime) and on WhatsApp.
 
 WhatsApp business messages need templates approved by Meta, and the app name
 isn't decided yet (PRD open questions), so the template names live in App
@@ -15,7 +14,7 @@ import frappe
 from frappe.utils import fmt_money, get_url
 
 from aqar import settings
-from aqar.messaging import push, whatsapp
+from aqar.messaging import whatsapp
 
 REALTIME_EVENT = "aqar_request"
 TEMPLATE_FIELDS = {
@@ -77,30 +76,12 @@ def params_for(event: str, request: str, suggestion: str | None = None) -> list[
 	raise ValueError(event)
 
 
-def push_text(event: str, params: list[str]) -> tuple[str, str]:
-	"""Title and body of the push notification (same facts as the WhatsApp template)."""
-	if event == "paid":
-		return "وصلنا طلبك", f"فريقنا بيدوّرلك دلوقتي، وهتوصلك ترشيحات خلال {params[1]} ساعة."
-	if event == "suggestion":
-		return "ترشيح جديد لطلبك", params[0]
-	if event == "refunded":
-		return "رجّعنالك فلوسك", f"رجّعنالك {params[0]}، رسوم طلب دوّرلي."
-	raise ValueError(event)
-
-
 def send(request: str, event: str, suggestion: str | None = None):
-	"""Background job: push to the seeker's phones, then the WhatsApp template, if one is set."""
+	"""Background job: send the WhatsApp template for `event`, if one is set."""
 	seeker = frappe.db.get_value("Search Request", request, "seeker")
 	phone = frappe.db.get_value("App User", seeker, "phone") if seeker else None
 	template = frappe.get_cached_doc("App Settings").get(TEMPLATE_FIELDS[event])
 	params = params_for(event, request, suggestion)
-	if seeker:
-		try:
-			push.send(seeker, *push_text(event, params), route=f"/requests/{request}")
-		except Exception:  # noqa: BLE001 -- push is a bonus; WhatsApp still goes out
-			frappe.log_error(
-				title=f"دوّرلي push {event} failed", reference_doctype="Search Request", reference_name=request
-			)
 	if not (phone and template):
 		frappe.logger("aqar").info(f"دوّرلي {event} for {request}: no WhatsApp template, not sent ({params})")
 		return None

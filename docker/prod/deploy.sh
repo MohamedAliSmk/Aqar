@@ -55,21 +55,6 @@ if [ -n "${BACKUP_S3_BUCKET:-}" ]; then
 else
   echo "!! BACKUP_S3_BUCKET is empty: backups stay on this server only."
 fi
-# Store apps (Capacitor) load from the phone and call the API from these
-# origins: Android https://localhost, iOS capacitor://localhost (docs/MOBILE.md).
-bench --site "${DOMAIN}" set-config -p allow_cors '["https://localhost", "capacitor://localhost"]'
-if [ -n "${FCM_SERVICE_ACCOUNT_FILE:-}" ]; then
-  docker compose cp "${FCM_SERVICE_ACCOUNT_FILE}" "backend:/home/frappe/frappe-bench/sites/${DOMAIN}/fcm-service-account.json"
-  bench --site "${DOMAIN}" set-config fcm_service_account fcm-service-account.json
-else
-  echo "!! FCM_SERVICE_ACCOUNT_FILE is empty: no push notifications to the store apps."
-fi
-if [ -n "${STORE_REVIEW_PHONE:-}" ] && [ -n "${STORE_REVIEW_CODE:-}" ]; then
-  bench --site "${DOMAIN}" set-config -p store_review_login \
-    "{\"phone\": \"${STORE_REVIEW_PHONE}\", \"code\": \"${STORE_REVIEW_CODE}\"}"
-else
-  bench --site "${DOMAIN}" set-config -p store_review_login null
-fi
 # Keep 3 days of local backups (Frappe's default is 23 hours).
 bench --site "${DOMAIN}" set-config -p keep_backups_for_hours 72
 

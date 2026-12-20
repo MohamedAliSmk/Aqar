@@ -1,11 +1,5 @@
 // Voice note recorder on top of MediaRecorder, capped at 2 minutes (PRD FR-1).
-// The store apps record the same way, inside the WebView: Android and iOS ask
-// for the microphone permission natively (declared in AndroidManifest.xml and
-// Info.plist). A native recorder plugin was not used because the one available
-// records raw AAC, which the speech-to-text API doesn't accept; WebView
-// recording gives webm/opus (Android) and mp4 (iOS), which it does.
 import { onBeforeUnmount, ref } from 'vue'
-import { isNativeApp } from './native'
 
 export const MAX_SECONDS = 120
 
@@ -31,10 +25,7 @@ export function useRecorder() {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
-      // In the store apps the OS asks once; after a "no" only Settings can change it.
-      error.value = isNativeApp()
-        ? 'محتاجين إذن الميكروفون عشان نسجّل. افتح إعدادات الموبايل واسمح للتطبيق بالميكروفون.'
-        : 'محتاجين إذن الميكروفون عشان نسجّل.'
+      error.value = 'محتاجين إذن الميكروفون عشان نسجّل.'
       return
     }
     const mimeType = pickMime()

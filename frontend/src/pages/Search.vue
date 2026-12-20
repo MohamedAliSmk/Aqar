@@ -98,7 +98,6 @@ import UnitCardItem from '@/components/UnitCardItem.vue'
 import { ApiError } from '@/lib/api'
 import { OPTIONS } from '@/lib/listing'
 import { FILTER_KEYS, formatNumber, searchUnits, type Filters, type Sort, type UnitCard } from '@/lib/search'
-import { currentPosition } from '@/lib/native'
 
 const route = useRoute()
 const router = useRouter()
@@ -206,7 +205,15 @@ let here: { lat: number; lng: number } | null = null
 
 async function changeSort() {
   if (sort.value === 'nearest' && !here && !bbox.value) {
-    here = await currentPosition()
+    here = await new Promise((resolve) =>
+      navigator.geolocation
+        ? navigator.geolocation.getCurrentPosition(
+            (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+            () => resolve(null),
+            { timeout: 10000 },
+          )
+        : resolve(null),
+    )
     if (!here) {
       error.value = 'محتاجين مكانك عشان نرتب بالأقرب، أو حرّك الخريطة ودوّر في المنطقة.'
       sort.value = filters.value.sort ?? 'newest'

@@ -100,7 +100,7 @@
             :class="i === cover ? 'border-outline-gray-5' : 'border-transparent'"
             @click="cover = i"
           >
-            <img :src="mediaUrl(url)" class="h-full w-full object-cover" alt="" />
+            <img :src="url" class="h-full w-full object-cover" alt="" />
             <span v-if="i === cover" class="absolute bottom-1 start-1 rounded bg-surface-white px-1.5 text-xs">الغلاف</span>
           </button>
         </div>
@@ -125,7 +125,7 @@
           {{ dup.decision === 'attach_to_unit' ? 'الوحدة دي منشورة قبل كده' : 'ممكن تكون الوحدة دي منشورة قبل كده' }}
         </p>
         <div v-if="dup.unit" class="flex gap-3">
-          <img v-if="dup.unit.cover" :src="mediaUrl(dup.unit.cover)" class="h-20 w-20 rounded object-cover" alt="" />
+          <img v-if="dup.unit.cover" :src="dup.unit.cover" class="h-20 w-20 rounded object-cover" alt="" />
           <div class="flex flex-col gap-1 text-sm text-ink-gray-7">
             <p>{{ unitLine(dup.unit) }}</p>
             <p v-if="dup.unit.listings">عليها {{ dup.unit.listings }} {{ dup.unit.listings === 1 ? 'إعلان' : 'إعلانات' }}</p>
@@ -165,7 +165,6 @@ import { Button, ErrorMessage, FormControl, LoadingIndicator } from 'frappe-ui'
 import DraftField from '@/components/DraftField.vue'
 import MapPin, { type LatLng } from '@/components/MapPin.vue'
 import { ApiError } from '@/lib/api'
-import { mediaUrl } from '@/lib/native'
 import {
   AMENITIES,
   checkDuplicates,

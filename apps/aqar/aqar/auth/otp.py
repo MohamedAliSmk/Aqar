@@ -61,9 +61,7 @@ def issue(phone: str) -> dict:
 
 	code = generate_code()
 	ttl = int(settings.get("otp_ttl_minutes")) * 60
-	frappe.cache.set_value(
-		_code_key(phone), {"hash": _digest(phone, code), "attempts": 0}, expires_in_sec=ttl
-	)
+	frappe.cache.set_value(_code_key(phone), {"hash": _digest(phone, code), "attempts": 0}, expires_in_sec=ttl)
 	frappe.enqueue(
 		"aqar.auth.otp.deliver",
 		queue="short",
@@ -74,32 +72,12 @@ def issue(phone: str) -> dict:
 	return {"expires_in": ttl, "sends_left": max(0, limit - count)}
 
 
-def is_review_login(phone: str, code: str) -> bool:
-	"""Store reviewers can't receive our WhatsApp code, so Apple and Google get a
-	fixed demo login. Off unless site config has
-	  "store_review_login": {"phone": "+2010...", "code": "123456"}
-	(GUESS: the PRD doesn't cover store review; see docs/MOBILE.md). Use a number
-	nobody owns and remove it after review if you like."""
-	cfg = frappe.conf.get("store_review_login") or {}
-	if not isinstance(cfg, dict) or not cfg.get("phone") or not cfg.get("code"):
-		return False
-	from aqar.utils.phone import InvalidPhone, normalize_phone
-
-	try:
-		review_phone = normalize_phone(cfg["phone"])
-	except InvalidPhone:
-		return False
-	return phone == review_phone and hmac.compare_digest(str(cfg["code"]), code)
-
-
 def verify(phone: str, code: str) -> bool:
 	"""True once for a correct code; the code is then consumed.
 
 	Each wrong try counts; after otp_max_attempts the code is dropped and the
 	user must request a new one.
 	"""
-	if is_review_login(phone, code):
-		return True
 	key = _code_key(phone)
 	state = frappe.cache.get_value(key)
 	if not state:

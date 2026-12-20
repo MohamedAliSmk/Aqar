@@ -2,7 +2,6 @@
 import { call } from './api'
 import type { Purpose } from './listing'
 import type { UnitCard } from './search'
-import { openExternal } from './native'
 
 export type RequestStatus =
   | 'new'
@@ -136,13 +135,10 @@ export async function waitForCheckout(req: DawarlyRequest): Promise<string> {
   throw new Error('معرفناش نفتح صفحة الدفع. جرّب تاني.')
 }
 
-/**
- * Go to the checkout: our own fake page in test mode, Paymob otherwise.
- * In the store apps Paymob opens in an in-app browser; onClose reloads the request.
- */
-export function openCheckout(url: string, router: { push: (to: string) => unknown }, onClose?: () => void) {
+/** Go to the checkout: our own fake page in test mode, Paymob otherwise. */
+export function openCheckout(url: string, router: { push: (to: string) => unknown }) {
   if (url.startsWith('/m/')) router.push(url.slice(2))
-  else openExternal(url, onClose)
+  else window.location.href = url
 }
 
 export function formatMoney(n: number | null | undefined) {

@@ -1,5 +1,3 @@
-import { apiUrl } from './native'
-
 // Small fetch wrapper for whitelisted aqar methods.
 // Sends the OTP token as `Authorization: token key:secret` when signed in.
 
@@ -59,7 +57,7 @@ export async function call<T>(
 
   let res: Response
   try {
-    res = await fetch(apiUrl(url), init)
+    res = await fetch(url, init)
   } catch {
     throw new ApiError('مفيش اتصال بالإنترنت. جرّب تاني.', null, 0)
   }

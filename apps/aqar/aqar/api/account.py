@@ -2,10 +2,8 @@
 
 import frappe
 from frappe import _
-from frappe.rate_limiter import rate_limit
 
 from aqar.api.auth import _require_app_user, profile
-from aqar.auth import deletion
 
 ROLES = ("seeker", "owner", "broker")
 MAX_NAME = 80
@@ -26,15 +24,3 @@ def update_profile(full_name: str | None = None, role: str | None = None) -> dic
 		doc.role = role
 	doc.save(ignore_permissions=True)
 	return profile(doc.name)
-
-
-@frappe.whitelist(methods=["POST"])
-@rate_limit(limit=5, seconds=3600)
-def delete_account(confirm: str | None = None) -> dict:
-	"""Delete the signed-in account (store requirement). `confirm` must be "DELETE"
-	so a stray call can't do it. See aqar/auth/deletion.py for what is kept."""
-	app_user = _require_app_user()
-	if confirm != "DELETE":
-		frappe.throw(_("لازم تأكد إنك عايز تمسح الحساب."), frappe.ValidationError)
-	deletion.delete_account(app_user)
-	return {"ok": True}

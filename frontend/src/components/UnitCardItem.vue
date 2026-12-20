@@ -3,7 +3,7 @@
     :to="{ name: 'Unit', params: { name: unit.name } }"
     class="flex gap-3 rounded-lg border border-outline-gray-2 p-2 hover:bg-surface-gray-1"
   >
-    <img v-if="unit.cover" :src="mediaUrl(unit.cover)" class="h-24 w-28 shrink-0 rounded object-cover" alt="" loading="lazy" />
+    <img v-if="unit.cover" :src="unit.cover" class="h-24 w-28 shrink-0 rounded object-cover" alt="" loading="lazy" />
     <div v-else class="h-24 w-28 shrink-0 rounded bg-surface-gray-2" />
     <div class="flex min-w-0 flex-1 flex-col gap-1">
       <p class="font-bold text-ink-gray-9">{{ cardPrice(unit, purpose) }}</p>
@@ -27,7 +27,6 @@
 
 <script setup lang="ts">
 import type { Purpose } from '@/lib/listing'
-import { mediaUrl } from '@/lib/native'
 import { cardPrice, formatNumber, place, type UnitCard } from '@/lib/search'
 
 defineProps<{ unit: UnitCard; purpose?: Purpose }>()

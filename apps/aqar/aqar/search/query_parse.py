@@ -11,6 +11,7 @@ import json
 import frappe
 
 from aqar.ai import claude, stt
+from aqar.ai import usage as ai_usage
 from aqar.listings import fields as F
 from aqar.media import storage
 from aqar.search import params as P
@@ -148,6 +149,11 @@ def get_state(token: str) -> dict | None:
 
 
 def parse_job(token: str, text: str | None = None, audio_url: str | None = None, user: str | None = None):
+	with ai_usage.context("search_parse"):
+		_parse_job(token, text, audio_url, user)
+
+
+def _parse_job(token: str, text: str | None, audio_url: str | None, user: str | None):
 	state = {"status": "running", "transcript": ""}
 	set_state(token, state, user)
 	try:

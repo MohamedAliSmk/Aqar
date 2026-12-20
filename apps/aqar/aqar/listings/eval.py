@@ -14,6 +14,7 @@ import json
 import os
 from collections import defaultdict
 
+from aqar.ai import usage as ai_usage
 from aqar.listings import extraction
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "..", "tests", "fixtures", "listings_ar.json")
@@ -55,7 +56,8 @@ def run(limit: int | None = None, path: str = FIXTURE) -> dict:
 	drafts, tokens = {}, {"input": 0, "output": 0}
 	for ex in examples:
 		try:
-			draft, usage = extraction.extract(ex["text"], ex.get("purpose"), None)
+			with ai_usage.context("eval"):
+				draft, usage = extraction.extract(ex["text"], ex.get("purpose"), None)
 			drafts[ex["id"]] = draft
 			tokens["input"] += usage["input_tokens"]
 			tokens["output"] += usage["output_tokens"]

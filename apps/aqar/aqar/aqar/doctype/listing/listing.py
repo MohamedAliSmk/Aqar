@@ -7,6 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import add_days, today
 
 from aqar import settings
+from aqar.ai import usage as ai_usage
 
 MAX_IMAGES = 20
 # Listings that count toward the free listing limit ("review" waits for dedup ops).
@@ -19,6 +20,9 @@ class Listing(Document):
 			if (self.get(field) or 0) < 0:
 				frappe.throw(_("{0} can't be negative").format(self.meta.get_label(field)))
 		self.validate_images()
+		if not self.is_new():
+			# Usage rows are the source of truth; a stale in-memory value must not overwrite them.
+			self.ai_cost_egp = ai_usage.listing_cost(self.name)
 		# review -> active is ops approving a listing that was already counted.
 		before = self.get_doc_before_save()
 		if self.status in LIVE_STATUSES and (not before or before.status not in LIVE_STATUSES):

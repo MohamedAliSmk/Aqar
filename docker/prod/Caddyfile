@@ -1,0 +1,23 @@
+# HTTPS for $DOMAIN with automatic Let's Encrypt certificates.
+# DNS: an A record for $DOMAIN pointing at this server, before the first start.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# The domain opens the app; the ops team uses /app (Frappe Desk).
+	@root path /
+	redir @root /m/ 302
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=(self)"
+		-Server
+	}
+
+	reverse_proxy frontend:8080
+}

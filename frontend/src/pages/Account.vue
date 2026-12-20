@@ -38,6 +38,9 @@
 
     <section class="mt-auto flex flex-col gap-2 border-t border-outline-gray-2 pt-4">
       <p class="text-sm text-ink-gray-6">إعلاناتك النشطة: {{ session.user.active_listings_count }}</p>
+      <Button v-if="pwa.installMode && !pwa.installed" variant="subtle" @click="startInstall">
+        ثبّت التطبيق على موبايلك
+      </Button>
       <Button variant="subtle" theme="red" :loading="loggingOut" @click="signOut">تسجيل خروج</Button>
     </section>
   </main>
@@ -49,6 +52,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Button, ErrorMessage, FormControl } from 'frappe-ui'
 import { ApiError } from '@/lib/api'
 import { formatPhone } from '@/lib/phone'
+import { pwa, startInstall } from '@/lib/pwa'
 import { logout, session, updateProfile, type AppRole } from '@/lib/session'
 
 const route = useRoute()

@@ -11,4 +11,12 @@ interface Window {
   csrf_token?: string
   site_name?: string
   user?: string
+  app_name?: string
+  theme_color?: string
+  sentry?: {
+    dsn: string
+    environment?: string
+    release?: string | null
+    traces_sample_rate?: number
+  } | null
 }

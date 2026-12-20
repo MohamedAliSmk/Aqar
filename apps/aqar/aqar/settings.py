@@ -31,6 +31,8 @@ DEFAULTS = {
 	"contacts_per_hour": 30,
 	"extraction_model": "claude-opus-5-5",
 	"stt_model": "gpt-4o-transcribe",
+	"usd_to_egp": 50,
+	"ai_cost_alert_egp": 1,
 }
 
 

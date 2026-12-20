@@ -1,0 +1,158 @@
+# Production stack for one VPS. Read docs/DEPLOY.md first.
+#   cd docker/prod && cp .env.example .env   (fill it in)
+#   ./deploy.sh
+# Caddy terminates HTTPS (Let's Encrypt) and proxies to Frappe's nginx.
+name: aqar
+
+x-app: &app
+  image: ${AQAR_IMAGE:-aqar:latest}
+  restart: unless-stopped
+  environment: &app-env
+    # Sentry: Frappe reports backend + background job errors when this is set
+    # (and System Settings > Enable Telemetry is on; deploy.sh turns it on).
+    FRAPPE_SENTRY_DSN: ${SENTRY_DSN:-}
+    AQAR_SENTRY_FRONTEND_DSN: ${SENTRY_FRONTEND_DSN:-}
+    AQAR_ENVIRONMENT: ${AQAR_ENVIRONMENT:-production}
+    AQAR_RELEASE: ${AQAR_RELEASE:-}
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+
+x-after-config: &after-config
+  depends_on:
+    configurator:
+      condition: service_completed_successfully
+
+services:
+  # One-shot: writes the shared bench config (db, redis, meilisearch hosts).
+  configurator:
+    <<: *app
+    restart: "no"
+    entrypoint: ["bash", "-c"]
+    command:
+      - >
+        ls -1 apps > sites/apps.txt;
+        bench set-config -g db_host db;
+        bench set-config -gp db_port 3306;
+        bench set-config -g redis_cache redis://redis-cache:6379;
+        bench set-config -g redis_queue redis://redis-queue:6379;
+        bench set-config -g redis_socketio redis://redis-queue:6379;
+        bench set-config -gp socketio_port 9000;
+        bench set-config -g meilisearch_url http://meilisearch:7700;
+        bench set-config -g meilisearch_key "$$MEILI_MASTER_KEY";
+    environment:
+      <<: *app-env
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set MEILI_MASTER_KEY in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis-cache:
+        condition: service_started
+      redis-queue:
+        condition: service_started
+
+  backend:
+    <<: [*app, *after-config]
+
+  frontend:
+    <<: [*app, *after-config]
+    command: ["nginx-entrypoint.sh"]
+    environment:
+      BACKEND: backend:8000
+      SOCKETIO: websocket:9000
+      FRAPPE_SITE_NAME_HEADER: ${DOMAIN:?set DOMAIN in .env}
+      # Only Caddy can reach this container, so trust its X-Forwarded-For
+      # (rate limits on search and OTP count real client IPs).
+      UPSTREAM_REAL_IP_ADDRESS: 0.0.0.0/0
+      # Caddy terminates HTTPS; Frappe must know the request was https.
+      TRUST_UPSTREAM_FORWARDED_PROTO: "on"
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "on"
+      PROXY_READ_TIMEOUT: 120
+      # Voice notes and up to 20 photos per listing.
+      CLIENT_MAX_BODY_SIZE: 50m
+    depends_on:
+      - backend
+      - websocket
+
+  websocket:
+    <<: [*app, *after-config]
+    command: ["node", "/home/frappe/frappe-bench/apps/frappe/socketio.js"]
+
+  queue-short:
+    <<: [*app, *after-config]
+    command: ["bench", "worker", "--queue", "short,default"]
+
+  # AI parsing, dedup and backups run here.
+  queue-long:
+    <<: [*app, *after-config]
+    command: ["bench", "worker", "--queue", "long,default,short"]
+
+  scheduler:
+    <<: [*app, *after-config]
+    command: ["bench", "schedule"]
+
+  db:
+    image: mariadb:10.6
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --skip-innodb-read-only-compressed
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    volumes:
+      - db-data:/var/lib/mysql
+
+  redis-cache:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  redis-queue:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-queue-data:/data
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set MEILI_MASTER_KEY in .env}
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - meili-data:/meili_data
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  sites:
+  logs:
+  db-data:
+  redis-queue-data:
+  meili-data:
+  caddy-data:
+  caddy-config:

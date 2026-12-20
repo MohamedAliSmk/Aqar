@@ -7,6 +7,7 @@ is also stored on the Listing, so the app can poll listing.parse_status instead.
 import frappe
 
 from aqar.ai import stt
+from aqar.ai import usage as ai_usage
 from aqar.listings import extraction
 from aqar.media import storage
 
@@ -27,6 +28,11 @@ def _set_status(doc, status: str, error: str | None = None):
 
 def parse_listing(listing: str, append_text: str | None = None, audio_url: str | None = None):
 	"""Transcribe `audio_url` (if any), extract fields from all text, store the draft."""
+	with ai_usage.context("listing_parse", "Listing", listing):
+		_parse_listing(listing, append_text, audio_url)
+
+
+def _parse_listing(listing: str, append_text: str | None, audio_url: str | None):
 	doc = frappe.get_doc("Listing", listing)
 	try:
 		new_text = (append_text or "").strip()

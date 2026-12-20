@@ -1,0 +1,39 @@
+# Production image: Frappe v15 + the aqar app + the built Vue frontend.
+# Build from the repo root:
+#   docker build -f docker/prod/Containerfile -t aqar:latest .
+# Follows frappe_docker's layered image (frappe/build to build, frappe/base to run).
+ARG FRAPPE_BRANCH=version-15
+
+# 1) Vue frontend -> apps/aqar/aqar/public/frontend (+ sw.js) and apps/aqar/aqar/www/m.html
+FROM node:22-bookworm-slim AS frontend
+WORKDIR /src
+COPY frontend/package.json frontend/package-lock.json frontend/
+RUN cd frontend && npm ci --no-audit --no-fund
+COPY apps/aqar apps/aqar
+COPY frontend frontend
+RUN cd frontend && npm run build
+
+# 2) Bench with frappe and aqar, assets built
+FROM frappe/build:${FRAPPE_BRANCH} AS builder
+ARG FRAPPE_BRANCH
+USER frappe
+RUN bench init --frappe-branch=${FRAPPE_BRANCH} --no-procfile --no-backups \
+      --skip-redis-config-generation --verbose /home/frappe/frappe-bench
+WORKDIR /home/frappe/frappe-bench
+COPY --from=frontend --chown=frappe:frappe /src/apps/aqar apps/aqar
+RUN ./env/bin/pip install --no-cache-dir -e apps/aqar \
+ && printf 'frappe\naqar\n' > sites/apps.txt \
+ && bench build \
+ && echo "{}" > sites/common_site_config.json \
+ && find apps -mindepth 1 -path "*/.git" | xargs rm -fr
+
+# 3) Runtime
+FROM frappe/base:${FRAPPE_BRANCH}
+USER frappe
+COPY --from=builder --chown=frappe:frappe /home/frappe/frappe-bench /home/frappe/frappe-bench
+WORKDIR /home/frappe/frappe-bench
+# sites/assets is its own volume so every new image brings its own built assets.
+VOLUME [ "/home/frappe/frappe-bench/sites", "/home/frappe/frappe-bench/sites/assets", "/home/frappe/frappe-bench/logs" ]
+CMD [ "/home/frappe/frappe-bench/env/bin/gunicorn", "--chdir=/home/frappe/frappe-bench/sites", \
+      "--bind=0.0.0.0:8000", "--threads=4", "--workers=2", "--worker-class=gthread", \
+      "--worker-tmp-dir=/dev/shm", "--timeout=120", "--preload", "frappe.app:application" ]
